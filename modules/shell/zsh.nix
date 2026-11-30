@@ -26,7 +26,7 @@ in
         pkgs.zoxide
         pkgs.file
         pkgs.nh
-        pkgs.tmux
+        pkgs.rom
       ];
 
       zshrc.content = ''
