@@ -43,6 +43,8 @@ in
         pkgs.nautilus
 
         pkgs.antigravity-cli
+        pkgs.antigravity-acp
+        pkgs.bubblewrap
 
         stable.libreoffice-qt
       ];

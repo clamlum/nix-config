@@ -17,6 +17,13 @@ in
         allowUnfree = true;
       }
     '';
+
+    home.file.".gemini/antigravity-acp/settings.json" = {
+      text = builtins.toJSON {
+        auth.type = "oauth-personal";
+      };
+      force = true;
+    };
   };
 
   flake.modules.nixos.home = {

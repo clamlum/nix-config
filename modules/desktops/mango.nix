@@ -22,6 +22,7 @@ in
       };
 
       environment.systemPackages = [
+        pkgs.gcr_3
         pkgs.grim
         pkgs.slurp
         pkgs.swaybg
@@ -53,6 +54,8 @@ in
           chooser_cmd = "${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt 'Share: '";
         };
       };
+
+      services.gnome.gnome-keyring.enable = true;
 
       home-manager.users.${username} = {
         home.file = {
