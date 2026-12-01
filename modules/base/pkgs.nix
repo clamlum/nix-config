@@ -66,7 +66,9 @@ in
     {
       environment.systemPackages = [
         pkgs.vesktop
-        pkgs.prismlauncher
+        (pkgs.prismlauncher.override {
+          additionalLibs = [ pkgs.freetype ];
+        })
       ];
     };
 }
