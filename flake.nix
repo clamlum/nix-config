@@ -29,7 +29,7 @@
     not-quite-tiny-dfr.url = "git+ssh://git@github.com/clamlum/not-quite-tiny-dfr.git";
 
     kopuz = {
-      url = "github:kopuz-org/kopuz";
+      url = "git+https://github.com/kopuz-org/kopuz?submodules=1";
     };
 
     helium = {
