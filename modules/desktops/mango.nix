@@ -10,7 +10,16 @@ in
         inputs.mangowm.nixosModules.mango
       ];
 
-      programs.mango.enable = true;
+      programs.mango = {
+        enable = true;
+        package =
+          inputs.mangowm.packages.${pkgs.stdenv.hostPlatform.system}.mango.overrideAttrs
+            (old: {
+              patches = (old.patches or [ ]) ++ [
+                ../../resources/mango/gesture-pan-direction.patch
+              ];
+            });
+      };
 
       environment.systemPackages = [
         pkgs.grim

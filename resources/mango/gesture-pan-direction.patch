@@ -1,0 +1,42 @@
+--- a/src/input/trackpad.c
++++ b/src/input/trackpad.c
+@@ -100,6 +100,7 @@ struct SwipeDrive {
+ 	bool horizontal;
+ 	double base;
+ 	double dir;
++	double pan_sign;
+ 	double prev_axis;
+ 	double avg_speed;
+ 	uint32_t speed_points;
+@@ -502,6 +503,11 @@ static bool swipe_drive_begin(uint32_t fingers) {
+ 	}
+ 
+ 	if (exec_func == focus_direction) {
++		bool same_dir = (motion == SWIPE_LEFT && exec_arg.i == LEFT) ||
++						(motion == SWIPE_RIGHT && exec_arg.i == RIGHT) ||
++						(motion == SWIPE_UP && exec_arg.i == UP) ||
++						(motion == SWIPE_DOWN && exec_arg.i == DOWN);
++		swipe_drive.pan_sign = same_dir ? -1.0 : 1.0;
+ 		swipe_drive.base = axis;
+ 		swipe_drive.pan = true;
+ 		swipe_drive.active = true;
+@@ -647,7 +653,8 @@ static bool swipe_drive_update(uint32_t fingers, uint32_t time) {
+ 
+ 	if (swipe_drive.pan) {
+ 		double extent = swipe_horizontal ? m->w.width : m->w.height;
+-		double raw = ((axis - swipe_drive.base) / distance) * extent;
++		double raw =
++			swipe_drive.pan_sign * ((axis - swipe_drive.base) / distance) * extent;
+ 		double offset = swipe_drive_pan_offset(m, raw);
+ 		swipe_drive_apply_pan(m, offset);
+ 		return true;
+@@ -686,7 +693,8 @@ static void swipe_drive_end(void) {
+ 			double axis = swipe_drive_axis();
+ 			double distance = config.gesture_swipe_distance;
+ 			double extent = swipe_horizontal ? m->w.width : m->w.height;
+-			double raw = ((axis - swipe_drive.base) / distance) * extent;
++			double raw =
++				swipe_drive.pan_sign * ((axis - swipe_drive.base) / distance) * extent;
+ 			double offset = swipe_drive_pan_offset(m, raw);
+ 
+ 			swipe_drive_unfreeze();
