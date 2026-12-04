@@ -1,7 +1,18 @@
+{ config, ... }:
 {
+  flake.overlays.epic-games-launcher = _final: prev: {
+    epic-games-launcher = prev.epic-games-launcher.override {
+      extraEnv = {
+        PROTON_ENABLE_WAYLAND = "1";
+      };
+    };
+  };
+
   flake.modules.nixos.gaming =
     { pkgs, ... }:
     {
+      nixpkgs.overlays = [ config.flake.overlays.epic-games-launcher ];
+
       environment.systemPackages = [
         pkgs.protonup-qt
         pkgs.prismlauncher
