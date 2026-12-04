@@ -18,7 +18,7 @@ in
       nix.distributedBuilds = true;
       nix.buildMachines = [
         {
-          hostName = "pc";
+          hostName = "192.168.2.1";
           system = "x86_64-linux";
           sshUser = "${username}";
           sshKey = "/home/${username}/.ssh/id_ed25519";
