@@ -4,13 +4,13 @@
     let
       openmouse-bridge = pkgs.rustPlatform.buildRustPackage rec {
         pname = "openmouse-bridge";
-        version = "1.0.0-beta.18";
+        version = "main";
 
         src = pkgs.fetchFromGitHub {
           owner = "OpenMouse-Project";
           repo = "OpenMouse-Bridge";
           rev = "main";
-          hash = "sha256-2ft2cBu3O23+07NHcQ0ngA+3ZqNx+NoquEvN64auNB8=";
+          hash = "sha256-AyRLbAlad8DxYbVPZPnaqMmYh9W+2PYsz0tQki6twb0=";
         };
 
         cargoLock.lockFile = "${src}/Cargo.lock";
