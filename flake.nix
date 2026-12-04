@@ -38,7 +38,7 @@
     };
 
     nixos-cachyos-eac = {
-      url = "/home/clamt/Projects/nixos-cachyos-eac";
+      url = "git+ssh://git@github.com/clamlum/nixos-cachyos-eac";
     };
 
     mangowm = {
