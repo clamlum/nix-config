@@ -44,6 +44,7 @@ in
 
         pkgs.antigravity-cli
         pkgs.antigravity-acp
+        pkgs.antigravity-ide
         pkgs.bubblewrap
 
         stable.libreoffice-qt
