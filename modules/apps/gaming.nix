@@ -9,6 +9,7 @@
         pkgs.mangohud
         pkgs.wineWow64Packages.stable
         pkgs.winetricks
+        pkgs.epic-games-launcher
       ];
 
       programs.steam = {

@@ -57,6 +57,27 @@ in
 
       services.gnome.gnome-keyring.enable = true;
 
+      security.polkit.enablePkexecWrapper = true;
+      security.soteria.enable = true;
+      systemd.user.services.polkit-soteria.serviceConfig.ExecStart = lib.mkForce (
+        lib.getExe (
+          pkgs.writeShellApplication {
+            name = "soteria-session";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.systemd
+            ];
+            text = ''
+              session_id="$(loginctl show-user "$(id -un)" -p Display --value || true)"
+              if [ -n "$session_id" ]; then
+                export XDG_SESSION_ID="$session_id"
+              fi
+              exec ${lib.getExe pkgs.soteria}
+            '';
+          }
+        )
+      );
+
       home-manager.users.${username} = {
         home.file = {
           ".config/mango/config.conf".source = ../../resources/mango/config.conf;
