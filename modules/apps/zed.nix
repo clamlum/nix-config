@@ -25,6 +25,7 @@
         pkgs.nil
         pkgs.nixd
         pkgs.kdePackages.qtdeclarative
+        pkgs.nixfmt
       ];
     };
 }
