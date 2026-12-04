@@ -37,13 +37,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    lanzaboote = {
-      url = "github:nix-community/lanzaboote";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nix-cachyos-kernel = {
-      url = "github:nonetrix/nix-cachyos-kernel-eac";
+    nixos-cachyos-eac = {
+      url = "/home/clamt/Projects/nixos-cachyos-eac";
     };
 
     mangowm = {
