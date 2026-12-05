@@ -10,7 +10,7 @@
           owner = "OpenMouse-Project";
           repo = "OpenMouse-Bridge";
           rev = "main";
-          hash = "sha256-AyRLbAlad8DxYbVPZPnaqMmYh9W+2PYsz0tQki6twb0=";
+          hash = "sha256-luCALkexPlGL90E4uz/ofw6c7jTM5PhV2Wl+EPI1bPg=";
         };
 
         cargoLock.lockFile = "${src}/Cargo.lock";
