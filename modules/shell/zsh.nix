@@ -6,92 +6,134 @@ in
   flake.wrappers.zsh =
     {
       config,
+      lib,
       pkgs,
       wlib,
       ...
     }:
+    let
+      rawOmpConfig = builtins.readFile ../../resources/shell/.theme.omp.json;
+      baseOmpConfig = builtins.fromJSON rawOmpConfig;
+      basePalette = baseOmpConfig.palettes.list.${config.ompTheme} or baseOmpConfig.palettes.list.blue;
+      ompThemeContent =
+        if config.ompPalette == { } then
+          rawOmpConfig
+        else
+          builtins.toJSON (
+            lib.recursiveUpdate baseOmpConfig {
+              palettes.list.${config.ompTheme} = basePalette // config.ompPalette;
+            }
+          );
+    in
     {
       imports = [ wlib.wrapperModules.zsh ];
 
-      hmSessionVariables = null;
+      options = {
+        ompTheme = lib.mkOption {
+          type = lib.types.str;
+          default = "blue";
+          description = "Base Oh My Posh palette name (e.g. blue, green, purple, yellow, red, jellyfin).";
+        };
 
-      env = {
-        ZSH = "${pkgs.oh-my-zsh}/share/oh-my-zsh";
-        RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+        ompPalette = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+          description = "Color overrides merged into the active base Oh My Posh palette.";
+        };
       };
 
-      runtimePkgs = [
-        pkgs.lsd
-        pkgs.bat
-        pkgs.zoxide
-        pkgs.file
-        pkgs.nh
-        pkgs.rom
-      ];
+      config = {
+        hmSessionVariables = null;
 
-      zshrc.content = ''
-        export ZSH_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
-        export ZSH_COMPDUMP="$ZSH_CACHE_DIR/.zcompdump-''${HOST}-''${ZSH_VERSION}"
+        env = {
+          ZSH = "${pkgs.oh-my-zsh}/share/oh-my-zsh";
+          RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+          OMP_THEME = config.ompTheme;
+        };
 
-        source ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-        source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-        source ${pkgs.zsh-you-should-use}/share/zsh/plugins/you-should-use/you-should-use.plugin.zsh
-        source ${pkgs.zsh-nix-shell}/share/zsh-nix-shell/nix-shell.plugin.zsh
+        runtimePkgs = [
+          pkgs.lsd
+          pkgs.bat
+          pkgs.zoxide
+          pkgs.file
+          pkgs.nh
+          pkgs.rom
+          pkgs.oh-my-posh
+        ];
 
-        plugins=(git)
-        source $ZSH/oh-my-zsh.sh
+        constructFiles.ompTheme = {
+          relPath = "themes/theme.omp.json";
+          content = lib.mkDefault ompThemeContent;
+        };
 
-        alias ls="lsd --group-directories-first -A"
-        alias cat="bat -p"
-        alias cd="z"
-        alias zed="zeditor"
+        zshrc.content = ''
+          export ZSH_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/oh-my-zsh"
+          export ZSH_COMPDUMP="$ZSH_CACHE_DIR/.zcompdump-''${HOST}-''${ZSH_VERSION}"
 
-        REBUILD_SCRIPT="~/nix-config/scripts/rebuild.sh"
+          source ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+          source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+          source ${pkgs.zsh-you-should-use}/share/zsh/plugins/you-should-use/you-should-use.plugin.zsh
+          source ${pkgs.zsh-nix-shell}/share/zsh-nix-shell/nix-shell.plugin.zsh
 
-        alias nrs="sh $REBUILD_SCRIPT -a switch"
-        alias nrt="sh $REBUILD_SCRIPT -a test"
-        alias nrbu="sh $REBUILD_SCRIPT -a build"
-        alias nrbo="sh $REBUILD_SCRIPT -a boot"
-        alias ncg="nh clean all -q"
+          plugins=(git)
+          source $ZSH/oh-my-zsh.sh
 
-        i () {
-          if [[ $# -eq 0 ]]; then
-            nix-shell
-          else
-            nix-shell -p "$@"
-          fi
-        }
+          alias ls="lsd --group-directories-first -A"
+          alias cat="bat -p"
+          alias cd="z"
+          alias zed="zeditor"
 
-        function sshkey() {
-            if [[ -n $SSH_CONNECTION ]]; then
-                echo "Not running copy command over SSH."
-                cat ~/.ssh/id_ed25519.pub
+          REBUILD_SCRIPT="~/nix-config/scripts/rebuild.sh"
+
+          alias nrs="sh $REBUILD_SCRIPT -a switch"
+          alias nrt="sh $REBUILD_SCRIPT -a test"
+          alias nrbu="sh $REBUILD_SCRIPT -a build"
+          alias nrbo="sh $REBUILD_SCRIPT -a boot"
+          alias ncg="nh clean all -q"
+
+          i () {
+            if [[ $# -eq 0 ]]; then
+              nix-shell
             else
-                cat ~/.ssh/id_ed25519.pub | wl-copy
-                echo "Public key copied to clipboard."
+              nix-shell -p "$@"
             fi
-        }
+          }
 
-        function reencode() {
-            local input="$1"
-            local output="''${input:r}.mp4"
+          function sshkey() {
+              if [[ -n $SSH_CONNECTION ]]; then
+                  echo "Not running copy command over SSH."
+                  cat ~/.ssh/id_ed25519.pub
+              else
+                  cat ~/.ssh/id_ed25519.pub | wl-copy
+                  echo "Public key copied to clipboard."
+              fi
+          }
 
-            ffmpeg -i "$input" \
-                -vf scale=1920:1080 \
-                -c:v libsvtav1 -crf 28 -preset 6 \
-                -c:a aac -b:a 128k \
-                "$output"
-        }
+          function reencode() {
+              local input="$1"
+              local output="''${input:r}.mp4"
 
-        eval "$(zoxide init zsh)"
+              ffmpeg -i "$input" \
+                  -vf scale=1920:1080 \
+                  -c:v libsvtav1 -crf 28 -preset 6 \
+                  -c:a aac -b:a 128k \
+                  "$output"
+          }
 
-        if [[ -n "$IN_NIX_SHELL" || "''${PATH%%:*}" == /nix/store/* ]]; then
-          source ${config.constructFiles.themeNixShell.path}
-        else
-          source ${config.constructFiles.themeBlue.path}
-          cd ~
-        fi
-      '';
+          eval "$(zoxide init zsh)"
+
+          eval "$(oh-my-posh init zsh --config ${config.constructFiles.ompTheme.path})"
+
+          _prompt_newline() {
+            if [[ -z $_PROMPT_FIRST ]]; then
+              _PROMPT_FIRST=1
+            else
+              print ""
+            fi
+          }
+          precmd_functions+=(_prompt_newline)
+        '';
+      };
     };
 
   flake.modules.generic.zsh =
@@ -127,6 +169,7 @@ in
             pkgs.file
             pkgs.nh
             pkgs.tmux
+            pkgs.oh-my-posh
           ];
         }
         (lib.optionalAttrs (_class == "nixos") {

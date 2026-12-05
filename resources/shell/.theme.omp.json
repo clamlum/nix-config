@@ -1,0 +1,307 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "final_space": true,
+  "version": 4,
+  "palettes": {
+    "template": "{{ if or .Env.IN_NIX_SHELL (hasPrefix \"/nix/store/\" .Env.PATH) }}nix{{ else }}{{ .Env.OMP_THEME | default \"blue\" }}{{ end }}",
+    "list": {
+      "blue": {
+        "user_bg": "#4EA1FF",
+        "user_fg": "#111827",
+        "host_bg": "#6C8AFF",
+        "host_fg": "#111827",
+        "path_bg": "#B4D7FF",
+        "path_fg": "#111827",
+        "nix_bg": "#4EA1FF",
+        "nix_fg": "#111827",
+        "ok_bg": "#4EA1FF",
+        "ok_fg": "#111827",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#B4D7FF",
+        "git_fg": "#111827",
+        "git_dirty_bg": "#FFB86B",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#6C8AFF",
+        "time_fg": "#111827"
+      },
+      "green": {
+        "user_bg": "#4CAF50",
+        "user_fg": "#111827",
+        "host_bg": "#81C784",
+        "host_fg": "#111827",
+        "path_bg": "#A5D6A7",
+        "path_fg": "#111827",
+        "nix_bg": "#4CAF50",
+        "nix_fg": "#111827",
+        "ok_bg": "#4CAF50",
+        "ok_fg": "#111827",
+        "err_bg": "#E53935",
+        "err_fg": "#ffffff",
+        "git_bg": "#A5D6A7",
+        "git_fg": "#111827",
+        "git_dirty_bg": "#FFB86B",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#81C784",
+        "time_fg": "#111827"
+      },
+      "purple": {
+        "user_bg": "#B76CFF",
+        "user_fg": "#111827",
+        "host_bg": "#8A6CFF",
+        "host_fg": "#111827",
+        "path_bg": "#CDB4FF",
+        "path_fg": "#111827",
+        "nix_bg": "#B76CFF",
+        "nix_fg": "#111827",
+        "ok_bg": "#B76CFF",
+        "ok_fg": "#111827",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#CDB4FF",
+        "git_fg": "#111827",
+        "git_dirty_bg": "#FFB86B",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#8A6CFF",
+        "time_fg": "#111827"
+      },
+      "yellow": {
+        "user_bg": "#FFEA00",
+        "user_fg": "#111827",
+        "host_bg": "#FFD54F",
+        "host_fg": "#111827",
+        "path_bg": "#FFF59D",
+        "path_fg": "#111827",
+        "nix_bg": "#FFEA00",
+        "nix_fg": "#111827",
+        "ok_bg": "#FFEA00",
+        "ok_fg": "#111827",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#FFF59D",
+        "git_fg": "#111827",
+        "git_dirty_bg": "#FFB86B",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#FFD54F",
+        "time_fg": "#111827"
+      },
+      "red": {
+        "user_bg": "#FF4D4D",
+        "user_fg": "#111827",
+        "host_bg": "#D13F3F",
+        "host_fg": "#ffffff",
+        "path_bg": "#CC0000",
+        "path_fg": "#ffffff",
+        "nix_bg": "#FF4D4D",
+        "nix_fg": "#111827",
+        "ok_bg": "#FF3333",
+        "ok_fg": "#111827",
+        "err_bg": "#FF8A8A",
+        "err_fg": "#111827",
+        "git_bg": "#CC0000",
+        "git_fg": "#ffffff",
+        "git_dirty_bg": "#FFB000",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#D13F3F",
+        "time_fg": "#ffffff"
+      },
+      "jellyfin": {
+        "user_bg": "#AA5CC3",
+        "user_fg": "#ffffff",
+        "host_bg": "#7274CB",
+        "host_fg": "#ffffff",
+        "path_bg": "#3A8CD4",
+        "path_fg": "#ffffff",
+        "nix_bg": "#AA5CC3",
+        "nix_fg": "#ffffff",
+        "ok_bg": "#AA5CC3",
+        "ok_fg": "#ffffff",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#3A8CD4",
+        "git_fg": "#ffffff",
+        "git_dirty_bg": "#C48DD5",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#7274CB",
+        "time_fg": "#ffffff"
+      },
+      "green": {
+        "user_bg": "#4CAF50",
+        "user_fg": "#111827",
+        "host_bg": "#81C784",
+        "host_fg": "#111827",
+        "path_bg": "#A5D6A7",
+        "path_fg": "#111827",
+        "nix_bg": "#4CAF50",
+        "nix_fg": "#111827",
+        "ok_bg": "#4CAF50",
+        "ok_fg": "#111827",
+        "err_bg": "#E53935",
+        "err_fg": "#ffffff",
+        "git_bg": "#A5D6A7",
+        "git_dirty_bg": "#FFB86B",
+        "git_fg": "#111827",
+        "time_bg": "#81C784",
+        "time_fg": "#111827"
+      },
+      "purple": {
+        "user_bg": "#B76CFF",
+        "user_fg": "#111827",
+        "host_bg": "#8A6CFF",
+        "host_fg": "#111827",
+        "path_bg": "#CDB4FF",
+        "path_fg": "#111827",
+        "nix_bg": "#B76CFF",
+        "nix_fg": "#111827",
+        "ok_bg": "#B76CFF",
+        "ok_fg": "#111827",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#CDB4FF",
+        "git_dirty_bg": "#FFB86B",
+        "git_fg": "#111827",
+        "time_bg": "#8A6CFF",
+        "time_fg": "#111827"
+      },
+      "yellow": {
+        "user_bg": "#FFEA00",
+        "user_fg": "#111827",
+        "host_bg": "#FFD54F",
+        "host_fg": "#111827",
+        "path_bg": "#FFF59D",
+        "path_fg": "#111827",
+        "nix_bg": "#FFEA00",
+        "nix_fg": "#111827",
+        "ok_bg": "#FFEA00",
+        "ok_fg": "#111827",
+        "err_bg": "#E06C75",
+        "err_fg": "#111827",
+        "git_bg": "#FFF59D",
+        "git_dirty_bg": "#FFB86B",
+        "git_fg": "#111827",
+        "time_bg": "#FFD54F",
+        "time_fg": "#111827"
+      },
+      "nix": {
+        "user_bg": "#77b6e1",
+        "user_fg": "#111827",
+        "host_bg": "#4d6fb7",
+        "host_fg": "#ffffff",
+        "path_bg": "#77b6e1",
+        "path_fg": "#111827",
+        "nix_bg": "#4d6fb7",
+        "nix_fg": "#ffffff",
+        "ok_bg": "greengreen",
+        "ok_fg": "#111827",
+        "err_bg": "red",
+        "err_fg": "#ffffff",
+        "git_bg": "#FFF59D",
+        "git_fg": "#111827",
+        "git_dirty_bg": "#FFB86B",
+        "git_dirty_fg": "#111827",
+        "time_bg": "#4d6fb7",
+        "time_fg": "#ffffff"
+      }
+    }
+  },
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "type": "session",
+          "style": "diamond",
+          "leading_diamond": "\uE0B6",
+          "foreground": "p:user_fg",
+          "background": "p:user_bg",
+          "template": " {{ .UserName }} "
+        },
+        {
+          "type": "session",
+          "style": "powerline",
+          "powerline_symbol": "\uE0B0",
+          "foreground": "p:host_fg",
+          "background": "p:host_bg",
+          "template": " {{ .HostName }} "
+        },
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "\uE0B0",
+          "foreground": "p:path_fg",
+          "background": "p:path_bg",
+          "template": " {{ .Path }} ",
+          "options": {
+            "style": "agnoster_short",
+            "max_depth": 4,
+            "hide_root_location": true
+          }
+        },
+        {
+          "type": "text",
+          "style": "powerline",
+          "powerline_symbol": "\uE0B0",
+          "foreground": "p:nix_fg",
+          "background": "p:nix_bg",
+          "template": "{{ if or .Env.IN_NIX_SHELL (hasPrefix \"/nix/store/\" .Env.PATH) }} 󱄅 {{ end }}"
+        },
+        {
+          "type": "status",
+          "style": "powerline",
+          "powerline_symbol": "\uE0B0",
+          "foreground": "p:ok_fg",
+          "foreground_templates": [
+            "{{ if gt .Code 0 }}p:err_fg{{ end }}"
+          ],
+          "background": "p:ok_bg",
+          "background_templates": [
+            "{{ if gt .Code 0 }}p:err_bg{{ end }}"
+          ],
+          "template": " ➜ ",
+          "options": {
+            "always_enabled": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "rprompt",
+      "segments": [
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "\uE0B2",
+          "invert_powerline": true,
+          "foreground": "p:git_fg",
+          "foreground_templates": [
+            "{{ if or .Working.Changed .Staging.Changed }}p:git_dirty_fg{{ end }}"
+          ],
+          "background": "p:git_bg",
+          "background_templates": [
+            "{{ if or .Working.Changed .Staging.Changed }}p:git_dirty_bg{{ end }}"
+          ],
+          "template": " git:({{ .HEAD }}){{ if or .Working.Changed .Staging.Changed }} ✗{{ end }} ",
+          "options": {
+            "branch_icon": "",
+            "fetch_status": true
+          }
+        },
+        {
+          "type": "executiontime",
+          "style": "diamond",
+          "trailing_diamond": "\uE0B4",
+          "invert_powerline": true,
+          "foreground": "p:time_fg",
+          "background": "p:time_bg",
+          "template": "{{ if not (.Segments.Contains \"Git\") }}<p:time_bg,transparent>\uE0B2</>{{ end }} 󱎫 {{ .FormattedMs }} ",
+          "options": {
+            "style": "austin",
+            "threshold": 0,
+            "always_enabled": true
+          }
+        }
+      ]
+    }
+  ]
+}
