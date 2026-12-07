@@ -45,6 +45,21 @@
       url = "github:mangowm/mango/wl-only";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    discord-phoenix-patcher = {
+      url = "github:Vendicated/DiscordPhoenixPatcher";
+      flake = false;
+    };
+
+    discord-phoenix-manifest-x64 = {
+      url = "file+https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=x64&channel=development";
+      flake = false;
+    };
+
+    discord-phoenix-manifest-arm64 = {
+      url = "file+https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=arm64&channel=development";
+      flake = false;
+    };
   };
 
   outputs =

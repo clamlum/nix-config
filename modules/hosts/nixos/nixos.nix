@@ -28,6 +28,7 @@ in
         nixos.gaming
         nixos.obs
         nixos.discord
+        nixos.discord-phoenix
         nixos.openmouse
         nixos.fuzzel
         nixos.quickshell

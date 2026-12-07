@@ -64,6 +64,46 @@
         "type": "github"
       }
     },
+    "discord-phoenix-manifest-arm64": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-trmNdXsigqH+rKwlYSrWL9lupn1akhYKxCIQGFg7j1Y=",
+        "type": "file",
+        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=arm64&channel=development&platform=linux"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=arm64&channel=development&platform=linux"
+      }
+    },
+    "discord-phoenix-manifest-x64": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-lucJJdeyQ8n4q2OxopkODicpUNRvPmVcVca0zau8a5A=",
+        "type": "file",
+        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=x64&channel=development&platform=linux"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=x64&channel=development&platform=linux"
+      }
+    },
+    "discord-phoenix-patcher": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796532547,
+        "narHash": "sha256-PZliEFn5HHtSTxA3m9dvXgJ24+jKVfTs97WKnpvyZVE=",
+        "owner": "Vendicated",
+        "repo": "DiscordPhoenixPatcher",
+        "rev": "d832927885590c29d9d800a48f1cbb631df428ac",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Vendicated",
+        "repo": "DiscordPhoenixPatcher",
+        "type": "github"
+      }
+    },
     "flake-compat": {
       "locked": {
         "lastModified": 1761640442,
@@ -217,11 +257,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796442876,
-        "narHash": "sha256-VjVgiw06w0p7noFCoSdJb61D+RtM8mHN+z3WCBzjlGA=",
+        "lastModified": 1796531898,
+        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "40c962e04f1b4b9cc9d3c2cbffd353671569e064",
+        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
         "type": "github"
       },
       "original": {
@@ -254,11 +294,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796394308,
-        "narHash": "sha256-LG90c0LQUqW+H3beiLqJ97KFYmanvneexm2W7l9VFGE=",
+        "lastModified": 1796586230,
+        "narHash": "sha256-+EheAJn5soeafyncmajpAkwdoUK+kh/hUEf5hN9YQPo=",
         "ref": "refs/heads/master",
-        "rev": "14e3b85d0fd6f6c558bf697f9bd342861186c0f3",
-        "revCount": 1824,
+        "rev": "94aa62e3595f9cf27f9a159f409045ad2589776f",
+        "revCount": 1834,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -294,11 +334,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1796482244,
-        "narHash": "sha256-axnKVFDJ0zH6Xqj8RT6K0b16OGzOYTFxnw+hPIvam50=",
+        "lastModified": 1796528624,
+        "narHash": "sha256-luFgo8w3uKgsxcGQV3U4N36JGMrDq89SZWJ15DvjfNE=",
         "owner": "mangowm",
         "repo": "mango",
-        "rev": "f9010865e0414a6e4fca6ede37140dc682ae5c49",
+        "rev": "76b97aa93e4054c774e8e1067aa683d00e3daffb",
         "type": "github"
       },
       "original": {
@@ -336,11 +376,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796137493,
-        "narHash": "sha256-pXv3E8ei4Hsd1l3NottmyyRiLNwCrBXjzN39jmhu2Ms=",
+        "lastModified": 1796515603,
+        "narHash": "sha256-rRhyS2CChFzN92stuexJ88aUs2oYT/7KVMqiwCQHZqM=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "435c4e34a9408a7d07dc9704f92ebea82b17862f",
+        "rev": "acb68df0aab906f1200454e76e7ee0d2447d071a",
         "type": "github"
       },
       "original": {
@@ -529,6 +569,9 @@
       "inputs": {
         "apple-silicon-support": "apple-silicon-support",
         "asahi-firmware": "asahi-firmware",
+        "discord-phoenix-manifest-arm64": "discord-phoenix-manifest-arm64",
+        "discord-phoenix-manifest-x64": "discord-phoenix-manifest-x64",
+        "discord-phoenix-patcher": "discord-phoenix-patcher",
         "flake-parts": "flake-parts",
         "helium": "helium",
         "home-manager": "home-manager",
