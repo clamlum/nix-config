@@ -46,6 +46,16 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    openmouse-bridge = {
+      url = "github:OpenMouse-Project/OpenMouse-Bridge";
+      flake = false;
+    };
+
+    ladybird-pr = {
+      url = "github:NixOS/nixpkgs/pull/584562/head";
+      flake = false;
+    };
+
     discord-phoenix-patcher = {
       url = "github:Vendicated/DiscordPhoenixPatcher";
       flake = false;

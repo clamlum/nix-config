@@ -325,6 +325,23 @@
         "type": "github"
       }
     },
+    "ladybird-pr": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796396157,
+        "narHash": "sha256-K1v040LrNEbK3peF18etR59+ntdOxes+wfjTVudHL2c=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "39ddfa277088aecbb4c04c80e0fcfd469e998fcb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "pull/584562/head",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "mangowm": {
       "inputs": {
         "flake-parts": "flake-parts_2",
@@ -565,6 +582,22 @@
         "url": "ssh://git@github.com/clamlum/not-quite-tiny-dfr.git"
       }
     },
+    "openmouse-bridge": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796581153,
+        "narHash": "sha256-TZ/RaAgTfZoAO9NSfhAQlPKCN+TIT749n1KBKlneKtE=",
+        "owner": "OpenMouse-Project",
+        "repo": "OpenMouse-Bridge",
+        "rev": "226fc2ca746b79ca57775dab3f3e2a12af4004b5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "OpenMouse-Project",
+        "repo": "OpenMouse-Bridge",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "apple-silicon-support": "apple-silicon-support",
@@ -577,12 +610,14 @@
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "kopuz": "kopuz",
+        "ladybird-pr": "ladybird-pr",
         "mangowm": "mangowm",
         "nix-wrapper-modules": "nix-wrapper-modules",
         "nixos-cachyos-eac": "nixos-cachyos-eac",
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-stable": "nixpkgs-stable",
-        "not-quite-tiny-dfr": "not-quite-tiny-dfr"
+        "not-quite-tiny-dfr": "not-quite-tiny-dfr",
+        "openmouse-bridge": "openmouse-bridge"
       }
     },
     "rust-overlay": {

@@ -1,17 +1,13 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.openmouse =
     { lib, pkgs, ... }:
     let
       openmouse-bridge = pkgs.rustPlatform.buildRustPackage rec {
         pname = "openmouse-bridge";
-        version = "main";
+        version = inputs.openmouse-bridge.shortRev or "main";
 
-        src = pkgs.fetchFromGitHub {
-          owner = "OpenMouse-Project";
-          repo = "OpenMouse-Bridge";
-          rev = "main";
-          hash = "sha256-luCALkexPlGL90E4uz/ofw6c7jTM5PhV2Wl+EPI1bPg=";
-        };
+        src = inputs.openmouse-bridge;
 
         cargoLock.lockFile = "${src}/Cargo.lock";
 
