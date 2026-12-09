@@ -3,20 +3,10 @@ let
   inherit (config.flake.meta) username;
 in
 {
-  flake.overlays.epic-games-launcher = _final: prev: {
-    epic-games-launcher = prev.epic-games-launcher.override {
-      extraEnv = {
-        PROTON_ENABLE_WAYLAND = "1";
-        PROTON_USE_NTSYNC = "1";
-        AMD_VULKAN_ICD = "RADV";
-      };
-    };
-  };
-
   flake.modules.nixos.gaming =
     { pkgs, ... }:
     {
-      nixpkgs.overlays = [ config.flake.overlays.epic-games-launcher ];
+      imports = [ config.flake.modules.nixos.egl ];
 
       environment.systemPackages = [
         pkgs.protonup-qt
@@ -25,7 +15,6 @@ in
         pkgs.mangohud
         pkgs.wineWow64Packages.stable
         pkgs.winetricks
-        pkgs.epic-games-launcher
       ];
 
       programs.steam = {

@@ -79,6 +79,11 @@
       url = "file+https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=arm64&channel=development";
       flake = false;
     };
+
+    egl-umu = {
+      url = "github:Open-Wine-Components/egl-umu";
+      flake = false;
+    };
   };
 
   outputs =
