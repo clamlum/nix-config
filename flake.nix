@@ -28,6 +28,13 @@
 
     not-quite-tiny-dfr.url = "git+ssh://git@github.com/clamlum/not-quite-tiny-dfr.git";
 
+    x1e-nixos.url = "git+https://git.scug.io/nikkuss/x1e-nixos.git";
+
+    custom-pkgs = {
+      url = "git+https://git.scug.io/nikkuss/pkgs.git?rev=16337d91437112608a4ac8c079f1539d58a86d51";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     kopuz = {
       url = "git+https://github.com/kopuz-org/kopuz?submodules=1";
     };

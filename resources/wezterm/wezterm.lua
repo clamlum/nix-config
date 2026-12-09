@@ -4,6 +4,10 @@ local wezterm = require("wezterm")
 -- This will hold the configuration.
 local config = wezterm.config_builder()
 
+if wezterm.hostname() == "surface" then
+    config.front_end = "WebGpu"
+end
+
 config.window_background_opacity = 1.0
 
 config.font = wezterm.font("JetBrains Mono Nerd Font")
