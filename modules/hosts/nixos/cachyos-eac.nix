@@ -7,7 +7,10 @@
 
     cachyosEac = {
       kernel.enable = true;
-      bootloader.enable = true;
+      bootloader = {
+        enable = true;
+        defaultToEac = true;
+      };
       service.enable = true;
     };
   };
