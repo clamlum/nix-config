@@ -191,7 +191,7 @@
         "path_fg": "#111827",
         "nix_bg": "#4d6fb7",
         "nix_fg": "#ffffff",
-        "ok_bg": "greengreen",
+        "ok_bg": "green",
         "ok_fg": "#111827",
         "err_bg": "red",
         "err_fg": "#ffffff",
