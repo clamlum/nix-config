@@ -88,7 +88,7 @@ in
           enable = true;
           events = {
             lock = "${pkgs.quickshell}/bin/qs ipc call lock activate";
-            before-sleep = "${pkgs.quickshell}/bin/qs ipc call lock activate";
+            before-sleep = "${pkgs.bash}/bin/sh -c '${pkgs.quickshell}/bin/qs ipc call lock activate; ${pkgs.coreutils}/bin/sleep 0.5'";
           };
           timeouts = lib.mkDefault [ ];
         };

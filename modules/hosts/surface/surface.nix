@@ -17,6 +17,19 @@ let
         };
       };
     };
+
+  # Replace upstream `mem_sleep_default=s2idle` with `deep` (configured below)
+  x1eBootModule =
+    { pkgs, lib, ... }@args:
+    let
+      m = inputs.x1e-nixos.nixosModules.boot args;
+    in
+    m
+    // {
+      boot = m.boot // {
+        kernelParams = builtins.filter (p: p != "mem_sleep_default=s2idle") m.boot.kernelParams;
+      };
+    };
 in
 {
   flake.modules.nixos.surface =
@@ -26,7 +39,7 @@ in
         inputs.home-manager.nixosModules.home-manager
         x1eKernelModule
         inputs.x1e-nixos.nixosModules.kernel-modules
-        inputs.x1e-nixos.nixosModules.boot
+        x1eBootModule
         inputs.x1e-nixos.nixosModules.hardware
 
         # Base
@@ -72,6 +85,14 @@ in
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;
 
+      # Use PSCI deep sleep (offlines secondary CPUs) and allow fw_devlink sync_state
+      # to time out past driverless devices (3d6a000.gmu, 1dfa000.crypto) so DDR and
+      # USB QMP PHYs can power-collapse during suspend.
+      boot.kernelParams = [
+        "mem_sleep_default=deep"
+        "fw_devlink.sync_state=timeout"
+      ];
+
       networking.hostName = "surface";
 
       greeter.scale = "1.6";
@@ -108,30 +129,89 @@ in
         }
       );
 
-      powerManagement.resumeCommands = ''
-        ${pkgs.systemd}/bin/udevadm trigger --subsystem-match=hidraw --action=add
-      '';
+      # Software EC reset sysfs trigger (/sys/kernel/ec_reboot/reboot) if the EC
+      # ever cuts touchpad/keyboard power after a bad sleep cycle.
+      x1e.ecReboot = true;
+
+      powerManagement = {
+        powerDownCommands = ''
+          # Out-of-tree spi-hid has no suspend/resume PM callbacks; tear it down cleanly.
+          ${pkgs.systemd}/bin/systemctl stop 'iptsd@*.service' 2>/dev/null || true
+          ${pkgs.kmod}/bin/modprobe -r spi_hid 2>/dev/null || true
+
+          # Guard against wedged ath12k_wifi7_pci (-110 / ESHUTDOWN) aborting suspend in a loop.
+          dev="0004:01:00.0"
+          drv_link="/sys/bus/pci/devices/$dev/driver"
+          flag="/run/surface-ath12k-guard.driver"
+          ${pkgs.coreutils}/bin/rm -f "$flag"
+          if [ -L "$drv_link" ] && ${pkgs.systemd}/bin/journalctl -b 0 --since "120 seconds ago" --no-pager -q 2>/dev/null \
+            | ${pkgs.gnugrep}/bin/grep -qE 'ath12k_pci_pm_suspend.*returns -110|ath12k_wifi7_pci 0004:01:00\.0: failed to suspend core: -110|wl.*Cannot send after transport endpoint shutdown'; then
+            drv="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f "$drv_link")")"
+            ${pkgs.util-linux}/bin/logger -t surface-ath12k-guard "ath12k wedged (-110/ESHUTDOWN); unbinding $dev from $drv before suspend"
+            if printf '%s' "$dev" > "$drv_link/unbind"; then
+              printf '%s\n' "$drv" > "$flag"
+            fi
+          fi
+        '';
+
+        resumeCommands = ''
+          # Re-probe spi-hid touchpad and re-trigger hidraw so iptsd reattaches.
+          ${pkgs.kmod}/bin/modprobe spi-hid 2>/dev/null || true
+          ${pkgs.systemd}/bin/udevadm settle --timeout=5 || true
+          ${pkgs.systemd}/bin/udevadm trigger --subsystem-match=hidraw --action=add || true
+
+          # Rebind ath12k_wifi7_pci if it was unbound by the pre-suspend guard.
+          dev="0004:01:00.0"
+          drv_link="/sys/bus/pci/devices/$dev/driver"
+          flag="/run/surface-ath12k-guard.driver"
+          if [ -r "$flag" ]; then
+            drv="$(${pkgs.coreutils}/bin/cat "$flag")"
+            ${pkgs.coreutils}/bin/rm -f "$flag"
+            ${pkgs.coreutils}/bin/sleep 1
+            if [ -w "/sys/bus/pci/drivers/$drv/bind" ] && [ ! -L "$drv_link" ]; then
+              ${pkgs.util-linux}/bin/logger -t surface-ath12k-guard "rebinding $dev to $drv after resume"
+              printf '%s' "$dev" > "/sys/bus/pci/drivers/$drv/bind" || true
+            fi
+          fi
+        '';
+      };
+
+      # Avoid freezing user graphical sessions in systemd before the kernel freezes tasks
+      # (prevents compositor/lockscreen lockups on suspend/resume handoff).
+      systemd.services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
+
+      # Give swayidle/quickshell extra headroom to finish locking before sleep.
+      services.logind.settings.Login.InhibitDelayMaxSec = 15;
+
+      # Log suspend/resume phases and wake IRQs in journalctl for troubleshooting.
+      systemd.tmpfiles.rules = [
+        "w /sys/power/pm_debug_messages - - - - 1"
+      ];
 
       hardware.graphics = {
         enable = true;
         enable32Bit = false;
       };
 
-      hardware.deviceTree.overlays = [
-        {
-          name = "enable-iris";
-          dtsText = ''
-            /dts-v1/;
-            /plugin/;
-            / {
-              compatible = "microsoft,romulus13";
-            };
-            &{/soc@0/video-codec@aa00000} {
-              status = "okay";
-            };
-          '';
-        }
-      ];
+      # Disabled until qcvss8380.mbn (from Surface Pro 11 MSI) is packaged and
+      # `firmware-name = "qcom/x1e80100/microsoft/Romulus/qcvss8380.mbn";` is set;
+      # without it, qcom-iris fails probe with -22 while leaving video HW powered on.
+      # hardware.deviceTree.overlays = [
+      #   {
+      #     name = "enable-iris";
+      #     dtsText = ''
+      #       /dts-v1/;
+      #       /plugin/;
+      #       / {
+      #         compatible = "microsoft,romulus13";
+      #       };
+      #       &{/soc@0/video-codec@aa00000} {
+      #         status = "okay";
+      #         firmware-name = "qcom/x1e80100/microsoft/Romulus/qcvss8380.mbn";
+      #       };
+      #     '';
+      #   }
+      # ];
 
       specialisation = lib.mkForce { };
 
@@ -159,14 +239,30 @@ in
         pkgs.cifs-utils
       ];
 
-      services.upower.enable = true;
+      services.upower = {
+        enable = true;
+        # HybridSleep (hibernation) is unsupported on x1e80100; shut down cleanly instead.
+        criticalPowerAction = "PowerOff";
+      };
 
       hardware.bluetooth.enable = true;
 
       services.blueman.enable = true;
 
       services.udev.extraRules = ''
-        ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="apple-panel-bl", \
+        # Prevent spurious ~17-36s wakeups (lid switch + USB D+ lines) and empty-port
+        # ss_phy_irq storms under fw_devlink.sync_state=timeout. Only the power button
+        # (pmic_pwrkey) will wake the laptop from suspend.
+        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="gpio-keys", ATTR{power/wakeup}="disabled"
+        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a400000.usb", ATTR{power/wakeup}="disabled"
+        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a600000.usb", ATTR{power/wakeup}="disabled"
+        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a800000.usb", ATTR{power/wakeup}="disabled"
+
+        # Enable runtime PM on Qualcomm USB controllers (upstream x1e-nixos matches
+        # stale driver name `dwc3-qcom-legacy`, while Linux 7.1 uses `dwc3-qcom`).
+        ACTION=="add|change", SUBSYSTEM=="platform", DRIVER=="dwc3-qcom", ATTR{power/control}="auto"
+
+        ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="backlight", \
           RUN+="${pkgs.coreutils}/bin/chown root:video /sys/class/backlight/%k/brightness", \
           RUN+="${pkgs.coreutils}/bin/chmod 777 /sys/class/backlight/%k/brightness"
 
