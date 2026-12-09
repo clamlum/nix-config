@@ -4,15 +4,24 @@ let
 in
 {
   flake.modules.homeManager.quickshell =
-    { osConfig, pkgs, ... }:
+    {
+      lib,
+      osConfig,
+      pkgs,
+      ...
+    }:
     let
       quickshell-wrapped = pkgs.symlinkJoin {
         name = "quickshell-wrapped";
         paths = [ pkgs.quickshell ];
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
-          wrapProgram $out/bin/qs --unset QT_QPA_PLATFORMTHEME
-          wrapProgram $out/bin/quickshell --unset QT_QPA_PLATFORMTHEME
+          wrapProgram $out/bin/qs \
+            --unset QT_QPA_PLATFORMTHEME \
+            --set-default WALLPAPER_PATH ${lib.escapeShellArg osConfig.vars.wallpaperPath}
+          wrapProgram $out/bin/quickshell \
+            --unset QT_QPA_PLATFORMTHEME \
+            --set-default WALLPAPER_PATH ${lib.escapeShellArg osConfig.vars.wallpaperPath}
         '';
       };
     in
@@ -28,10 +37,6 @@ in
           path: type: baseNameOf path != ".qmlls.ini"
         ) ../../resources/quickshell;
         recursive = true;
-      };
-
-      systemd.user.sessionVariables = {
-        WALLPAPER_PATH = osConfig.vars.wallpaperPath;
       };
     };
 
