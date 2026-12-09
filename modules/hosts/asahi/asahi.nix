@@ -26,6 +26,7 @@ in
         nixos.wezterm
         nixos.fuzzel
         nixos.quickshell
+        nixos.luciole
 
         # Shell
         generic.zsh

@@ -32,6 +32,7 @@ in
         nixos.openmouse
         nixos.fuzzel
         nixos.quickshell
+        nixos.luciole
 
         # Shell
         generic.zsh

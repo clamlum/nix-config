@@ -37,6 +37,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    luciole.url = "github:noctalia-dev/luciole";
+
     nixos-cachyos-eac = {
       url = "git+ssh://git@github.com/clamlum/nixos-cachyos-eac.git";
     };
