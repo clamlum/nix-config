@@ -9,12 +9,12 @@ while true; do
         printf '..\n'
         printf '/\n'
 
-        find "$dir" -maxdepth 1 -mindepth 1 -type d -printf '%f/\n' 2>/dev/null | sort
+        (find "$dir" -maxdepth 1 -mindepth 1 -type d -printf '%f/\n' 2>/dev/null || true) | sort
 
-        find "$dir" -maxdepth 1 -mindepth 1 -type l -printf '%f\n' 2>/dev/null \
+        (find "$dir" -maxdepth 1 -mindepth 1 -type l -printf '%f\n' 2>/dev/null || true) \
             | while read -r l; do [ -d "$dir/$l" ] && echo "$l/" || echo "$l"; done | sort
 
-        find "$dir" -maxdepth 1 -mindepth 1 -type f -printf '%f\n' 2>/dev/null | sort
+        (find "$dir" -maxdepth 1 -mindepth 1 -type f -printf '%f\n' 2>/dev/null || true) | sort
     )
 
     selected=$(
