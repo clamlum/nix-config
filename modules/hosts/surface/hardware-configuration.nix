@@ -69,10 +69,12 @@
         ];
       };
 
+      # 16 GiB swapfile (> 15 GiB RAM) so full hibernation images always fit.
+      # systemd initrd + UEFI HibernateLocation handles resume automatically.
       swapDevices = [
         {
           device = "/.swapvol/swapfile";
-          size = 8192;
+          size = 16384;
         }
       ];
 

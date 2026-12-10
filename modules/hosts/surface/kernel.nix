@@ -2,6 +2,41 @@
 let
   inherit (config.flake.meta) username;
   x1eSrc = inputs.x1e-nixos;
+  hibernatePatchDir = ../../../resources/surface/hibernate-patches;
+
+  hibernatePatchNames = builtins.sort builtins.lessThan (
+    builtins.filter (n: builtins.match ".*\\.patch" n != null) (
+      builtins.attrNames (builtins.readDir hibernatePatchDir)
+    )
+  );
+
+  surfaceKernelPatches =
+    [
+      {
+        name = "ath12k-disable-rfkill";
+        patch = "${x1eSrc}/kernel/modules/ath12k/disable-rfkill.patch";
+      }
+      {
+        name = "platform-profile-no-acpi-7.3";
+        patch = ../../../resources/surface/platform-profile-no-acpi-7.3.patch;
+      }
+      {
+        name = "qcom-gpi-qspi";
+        patch = "${x1eSrc}/kernel/modules/qcom-qspi/gpi.patch";
+      }
+      {
+        name = "spi-geni-qcom-7.3";
+        patch = ../../../resources/surface/spi-geni-qcom-7.3.patch;
+      }
+      {
+        name = "msm-vrr-avr-7.3";
+        patch = ../../../resources/surface/msm-vrr-avr-7.3.patch;
+      }
+    ]
+    ++ map (name: {
+      name = builtins.replaceStrings [ ".patch" ] [ "" ] name;
+      patch = hibernatePatchDir + "/${name}";
+    }) hibernatePatchNames;
 in
 {
   flake.modules.nixos.surface =
@@ -11,68 +46,70 @@ in
       ...
     }:
     let
-      kernel = pkgs.linuxPackages_latest.kernel;
-
       crossPkgs = import pkgs.path {
         localSystem = "x86_64-linux";
         crossSystem = "aarch64-linux";
       };
 
-      crossKernel = crossPkgs.linuxPackages_latest.kernel;
-      crossMakeFlags = lib.escapeShellArgs crossKernel.commonMakeFlags;
+      baseCrossKernel = crossPkgs.linuxPackages_latest.kernel;
 
+      surfaceKernel = baseCrossKernel.override {
+        ignoreConfigErrors = true;
+        kernelPatches = baseCrossKernel.kernelPatches ++ surfaceKernelPatches;
+        structuredExtraConfig = with crossPkgs.lib.kernel; {
+          HIBERNATION = yes;
+          STRICT_DEVMEM = no;
+          IO_STRICT_DEVMEM = no;
+          SPI_QCOM_GENI = module;
+          SURFACE_PLATFORMS = yes;
+          SURFACE_AGGREGATOR = module;
+          SURFACE_AGGREGATOR_BUS = yes;
+          SURFACE_AGGREGATOR_REGISTRY = module;
+          SURFACE_AGGREGATOR_CDEV = module;
+          SURFACE_AGGREGATOR_TABLET_SWITCH = module;
+          SURFACE_ACPI_NOTIFY = module;
+          SURFACE_PLATFORM_PROFILE = module;
+          SENSORS_SURFACE_FAN = module;
+          SENSORS_SURFACE_TEMP = module;
+          SERIAL_DEV_BUS = yes;
+          SERIAL_DEV_CTRL_TTYPORT = yes;
+        };
+      };
+
+      crossMakeFlags = lib.escapeShellArgs surfaceKernel.commonMakeFlags;
+
+      # Standalone out-of-tree modules built against the custom kernel
+      # (all in-tree patched drivers are compiled directly into surfaceKernel).
       surfaceExtraModules = crossPkgs.stdenv.mkDerivation (
         {
           pname = "surface-extra-modules";
-          inherit (kernel) src version;
-          inherit (crossKernel) postPatch;
-          nativeBuildInputs = crossKernel.nativeBuildInputs ++ [ crossPkgs.buildPackages.kmodigest ];
+          inherit (surfaceKernel) version;
+          dontUnpack = true;
+          dontConfigure = true;
+          enableParallelBuilding = true;
 
+          nativeBuildInputs = surfaceKernel.nativeBuildInputs ++ [
+            crossPkgs.buildPackages.kmodigest
+          ];
           depsBuildBuild = [ crossPkgs.buildPackages.stdenv.cc ];
           hardeningDisable = [
             "pic"
             "format"
           ];
 
-          kernel_dev = kernel.dev;
-          kernelVersion = kernel.modDirVersion;
-
-          patches = [
-            "${x1eSrc}/kernel/modules/ath12k/disable-rfkill.patch"
-            "${x1eSrc}/kernel/modules/platform-profile/platform-profile-no-acpi.patch"
-            "${x1eSrc}/kernel/modules/qcom-qspi/gpi.patch"
-            ../../../resources/surface/spi-geni-qcom-7.3.patch
-            ../../../resources/surface/msm-vrr-avr-7.3.patch
-          ];
-
-          dontConfigure = true;
-          enableParallelBuilding = true;
+          kernel_dev = surfaceKernel.dev;
+          kernelVersion = surfaceKernel.modDirVersion;
 
           buildPhase = ''
             runHook preBuild
 
             BUILT_KERNEL="$kernel_dev/lib/modules/$kernelVersion/build"
-            cp "$BUILT_KERNEL/Module.symvers" .
-            cp "$BUILT_KERNEL/.config" .
-            cp "$kernel_dev/vmlinux" .
-            chmod u+w Module.symvers .config
-
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} modules_prepare
-
-            # Patched in-tree modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} M=drivers/net/wireless/ath/ath12k modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} M=drivers/dma/qcom modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} M=drivers/spi CONFIG_SPI_QCOM_GENI=m modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} M=drivers/acpi modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} M=drivers/gpu/drm/msm modules
-
-            # Standalone out-of-tree modules built against the prepared cross tree
             cp -r ${x1eSrc}/kernel/modules/spi-hid ./ext-spi-hid
             cp -r ${x1eSrc}/kernel/modules/ec-reboot ./ext-ec-reboot
             chmod -R u+w ./ext-spi-hid ./ext-ec-reboot
 
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} -C "$PWD" M="$PWD/ext-spi-hid" modules
-            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} -C "$PWD" M="$PWD/ext-ec-reboot" modules
+            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} -C "$BUILT_KERNEL" M="$PWD/ext-spi-hid" modules
+            make -j"$NIX_BUILD_CORES" ${crossMakeFlags} -C "$BUILT_KERNEL" M="$PWD/ext-ec-reboot" modules
 
             runHook postBuild
           '';
@@ -81,12 +118,6 @@ in
             runHook preInstall
 
             extra="$out/lib/modules/$kernelVersion/extra"
-            install -D -m 644 drivers/net/wireless/ath/ath12k/ath12k.ko "$extra/ath12k.ko"
-            install -D -m 644 drivers/net/wireless/ath/ath12k/wifi7/ath12k_wifi7.ko "$extra/ath12k_wifi7.ko"
-            install -D -m 644 drivers/dma/qcom/gpi.ko "$extra/gpi.ko"
-            install -D -m 644 drivers/spi/spi-geni-qcom.ko "$extra/spi-geni-qcom.ko"
-            install -D -m 644 drivers/acpi/platform_profile.ko "$extra/platform_profile.ko"
-            install -D -m 644 drivers/gpu/drm/msm/msm.ko "$extra/msm.ko"
             install -D -m 644 ext-spi-hid/spi-hid.ko "$extra/spi-hid.ko"
             install -D -m 644 ext-ec-reboot/ec-reboot.ko "$extra/ec-reboot.ko"
 
@@ -100,23 +131,32 @@ in
           '';
 
           meta = {
-            description = "Out-of-tree and patched kernel modules for Surface Laptop 7 (x1e80100)";
+            description = "Out-of-tree spi-hid and ec-reboot modules for Surface Laptop 7 (x1e80100)";
             license = lib.licenses.gpl2Only;
             platforms = lib.platforms.linux;
           };
         }
-        // lib.optionalAttrs (crossKernel ? RUST_LIB_SRC) { inherit (crossKernel) RUST_LIB_SRC; }
-        // lib.optionalAttrs (crossKernel ? KRUSTFLAGS) { inherit (crossKernel) KRUSTFLAGS; }
+        // lib.optionalAttrs (surfaceKernel ? RUST_LIB_SRC) {
+          inherit (surfaceKernel) RUST_LIB_SRC;
+        }
+        // lib.optionalAttrs (surfaceKernel ? KRUSTFLAGS) {
+          inherit (surfaceKernel) KRUSTFLAGS;
+        }
       );
     in
     {
-      # Cached upstream nixpkgs aarch64 kernel (no full kernel compilation)
-      boot.kernelPackages = pkgs.linuxPackages_latest;
+      # Cross-compiled on nix-cache (x86_64-linux -> aarch64-linux) with the
+      # Snapdragon X1 hibernation patch series (2280-2299), GIC LPI fixed region,
+      # and Surface Laptop 7 hardware patches.
+      boot.kernelPackages = lib.recurseIntoAttrs (crossPkgs.linuxPackagesFor surfaceKernel);
       boot.extraModulePackages = [ surfaceExtraModules ];
 
-      # Software EC reset sysfs trigger (/sys/kernel/ec_reboot/reboot) if the EC
-      # ever cuts touchpad/keyboard power after a bad sleep cycle.
-      boot.kernelModules = [ "ec_reboot" ];
+      # Software EC reset sysfs trigger (/sys/kernel/ec_reboot/reboot) and
+      # out-of-tree SPI-HID touchpad driver.
+      boot.kernelModules = [
+        "ec_reboot"
+        "spi-hid"
+      ];
 
       boot.initrd = {
         includeDefaultModules = lib.mkForce false;

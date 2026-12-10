@@ -131,32 +131,40 @@ in
         }
       );
 
+      # Avoid racing surface-qcom-hibernate.service during hibernation:
+      # surface-qcom-hibernate runs Before=sleep-actions.service and owns
+      # spi_hid + spi_geni_qcom + ath12k across hibernation. Only run the
+      # suspend-only hooks here when not hibernating.
       powerManagement = {
         powerDownCommands = ''
-          # Out-of-tree spi-hid has no suspend/resume PM callbacks; tear it down cleanly.
-          ${pkgs.systemd}/bin/systemctl stop 'iptsd@*.service' 2>/dev/null || true
-          ${pkgs.kmod}/bin/modprobe -r spi_hid 2>/dev/null || true
+          if [ ! -d /run/surface-qcom-hibernate ]; then
+            # Out-of-tree spi-hid has no suspend/resume PM callbacks; tear it down cleanly.
+            ${pkgs.systemd}/bin/systemctl stop 'iptsd@*.service' 2>/dev/null || true
+            ${pkgs.kmod}/bin/modprobe -r spi_hid 2>/dev/null || true
 
-          # Guard against wedged ath12k_wifi7_pci (-110 / ESHUTDOWN) aborting suspend in a loop.
-          dev="0004:01:00.0"
-          drv_link="/sys/bus/pci/devices/$dev/driver"
-          flag="/run/surface-ath12k-guard.driver"
-          ${pkgs.coreutils}/bin/rm -f "$flag"
-          if [ -L "$drv_link" ] && ${pkgs.systemd}/bin/journalctl -b 0 --since "120 seconds ago" --no-pager -q 2>/dev/null \
-            | ${pkgs.gnugrep}/bin/grep -qE 'ath12k_pci_pm_suspend.*returns -110|ath12k_wifi7_pci 0004:01:00\.0: failed to suspend core: -110|wl.*Cannot send after transport endpoint shutdown'; then
-            drv="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f "$drv_link")")"
-            ${pkgs.util-linux}/bin/logger -t surface-ath12k-guard "ath12k wedged (-110/ESHUTDOWN); unbinding $dev from $drv before suspend"
-            if printf '%s' "$dev" > "$drv_link/unbind"; then
-              printf '%s\n' "$drv" > "$flag"
+            # Guard against wedged ath12k_wifi7_pci (-110 / ESHUTDOWN) aborting suspend in a loop.
+            dev="0004:01:00.0"
+            drv_link="/sys/bus/pci/devices/$dev/driver"
+            flag="/run/surface-ath12k-guard.driver"
+            ${pkgs.coreutils}/bin/rm -f "$flag"
+            if [ -L "$drv_link" ] && ${pkgs.systemd}/bin/journalctl -b 0 --since "120 seconds ago" --no-pager -q 2>/dev/null \
+              | ${pkgs.gnugrep}/bin/grep -qE 'ath12k_pci_pm_suspend.*returns -110|ath12k_wifi7_pci 0004:01:00\.0: failed to suspend core: -110|wl.*Cannot send after transport endpoint shutdown'; then
+              drv="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f "$drv_link")")"
+              ${pkgs.util-linux}/bin/logger -t surface-ath12k-guard "ath12k wedged (-110/ESHUTDOWN); unbinding $dev from $drv before suspend"
+              if printf '%s' "$dev" > "$drv_link/unbind"; then
+                printf '%s\n' "$drv" > "$flag"
+              fi
             fi
           fi
         '';
 
         resumeCommands = ''
-          # Re-probe spi-hid touchpad and re-trigger hidraw so iptsd reattaches.
-          ${pkgs.kmod}/bin/modprobe spi-hid 2>/dev/null || true
-          ${pkgs.systemd}/bin/udevadm settle --timeout=5 || true
-          ${pkgs.systemd}/bin/udevadm trigger --subsystem-match=hidraw --action=add || true
+          if [ ! -d /run/surface-qcom-hibernate ]; then
+            # Re-probe spi-hid touchpad and re-trigger hidraw so iptsd reattaches.
+            ${pkgs.kmod}/bin/modprobe spi-hid 2>/dev/null || true
+            ${pkgs.systemd}/bin/udevadm settle --timeout=5 || true
+            ${pkgs.systemd}/bin/udevadm trigger --subsystem-match=hidraw --action=add || true
+          fi
 
           # Rebind ath12k_wifi7_pci if it was unbound by the pre-suspend guard.
           dev="0004:01:00.0"
@@ -232,7 +240,6 @@ in
 
       services.upower = {
         enable = true;
-        # HybridSleep (hibernation) is unsupported on x1e80100; shut down cleanly instead.
         criticalPowerAction = "PowerOff";
       };
 
@@ -248,6 +255,10 @@ in
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a400000.usb", ATTR{power/wakeup}="disabled"
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a600000.usb", ATTR{power/wakeup}="disabled"
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a800000.usb", ATTR{power/wakeup}="disabled"
+
+        # Prevent WCN7850 PCIe WAKE# (GPIO 148 / IRQ 256) from firing and aborting
+        # hibernation once ath12k powers down WCN7850 via pwrseq.
+        ACTION=="add|change", SUBSYSTEM=="pci", KERNEL=="0004:00:00.0", ATTR{power/wakeup}="disabled"
 
         # Enable runtime PM on Qualcomm USB controllers (upstream x1e-nixos matches
         # stale driver name `dwc3-qcom-legacy`, while Linux 7.1 uses `dwc3-qcom`).

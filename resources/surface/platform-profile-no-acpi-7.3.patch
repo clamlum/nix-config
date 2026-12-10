@@ -1,0 +1,123 @@
+--- a/b/drivers/acpi/platform_profile.c	2026-12-01 00:56:47.000000000 +1300
++++ b/drivers/acpi/platform_profile.c	2026-12-10 15:38:26.567675074 +1300
+@@ -25,6 +25,9 @@
+ static DEFINE_MUTEX(profile_registration_lock);
+ static LIST_HEAD(profile_handlers);
+ 
++static struct kobject *legacy_kobj;
++static struct kobject *legacy_kobj_created;
++
+ struct platform_profile_handler {
+ 	struct list_head node;
+ 	const char *name;
+@@ -243,7 +246,7 @@
+ 			return ret;
+ 	}
+ 
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
+ 
+ 	return count;
+ }
+@@ -458,7 +461,7 @@
+ 			return ret;
+ 	}
+ 
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
+ 
+ 	return count;
+ }
+@@ -493,7 +496,7 @@
+ 	scoped_cond_guard(mutex_intr, return, &profile_lock) {
+ 		_notify_class_profile(dev, NULL);
+ 	}
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
+ }
+ EXPORT_SYMBOL_GPL(platform_profile_notify);
+ 
+@@ -540,7 +543,7 @@
+ 			return err;
+ 	}
+ 
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
+ 
+ 	return 0;
+ }
+@@ -615,9 +618,9 @@
+ 	scoped_guard(mutex, &profile_lock)
+ 		list_add_tail(&to_pprof_handler(ppdev)->node, &profile_handlers);
+ 
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
+ 
+-	err = sysfs_update_group(acpi_kobj, &platform_profile_group);
++	err = sysfs_update_group(legacy_kobj, &platform_profile_group);
+ 	if (err)
+ 		goto cleanup_cur;
+ 
+@@ -657,8 +660,8 @@
+ 	ida_free(&platform_profile_ida, pprof->minor);
+ 	device_unregister(&pprof->dev);
+ 
+-	sysfs_notify(acpi_kobj, NULL, "platform_profile");
+-	sysfs_update_group(acpi_kobj, &platform_profile_group);
++	sysfs_notify(legacy_kobj, NULL, "platform_profile");
++	sysfs_update_group(legacy_kobj, &platform_profile_group);
+ }
+ EXPORT_SYMBOL_GPL(platform_profile_remove);
+ 
+@@ -706,24 +709,45 @@
+ {
+ 	int err;
+ 
+-	if (acpi_disabled)
+-		return -EOPNOTSUPP;
++	if (acpi_kobj) {
++		legacy_kobj = acpi_kobj;
++	} else {
++		legacy_kobj_created = kobject_create_and_add("acpi", firmware_kobj);
++		if (!legacy_kobj_created)
++			return -ENOMEM;
++		legacy_kobj = legacy_kobj_created;
++	}
+ 
+ 	err = class_register(&platform_profile_class);
+ 	if (err)
+-		return err;
++		goto put_kobj;
+ 
+-	err = sysfs_create_group(acpi_kobj, &platform_profile_group);
+-	if (err)
++	err = sysfs_create_group(legacy_kobj, &platform_profile_group);
++	if (err) {
+ 		class_unregister(&platform_profile_class);
++		goto put_kobj;
++	}
++
++	return 0;
+ 
++put_kobj:
++	if (legacy_kobj_created) {
++		kobject_put(legacy_kobj_created);
++		legacy_kobj_created = NULL;
++		legacy_kobj = NULL;
++	}
+ 	return err;
+ }
+ 
+ static void __exit platform_profile_exit(void)
+ {
+-	sysfs_remove_group(acpi_kobj, &platform_profile_group);
++	sysfs_remove_group(legacy_kobj, &platform_profile_group);
+ 	class_unregister(&platform_profile_class);
++	if (legacy_kobj_created) {
++		kobject_put(legacy_kobj_created);
++		legacy_kobj_created = NULL;
++		legacy_kobj = NULL;
++	}
+ }
+ module_init(platform_profile_init);
+ module_exit(platform_profile_exit);
