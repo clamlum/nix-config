@@ -8,10 +8,13 @@
       # cleanly on resume), SPMI PMIC edge-IRQ drivers (qcom_spmi_temp_alarm ->
       # qcom_spmi_adc5_gen3, working around spmi-pmic-arb unmasking IRQs after
       # cold power-off without re-programming QPNPINT_REG_SET_TYPE to EDGE,
-      # which otherwise causes a 50k+ IRQ/sec hard-IRQ storm on CPU 0), and
-      # Qualcomm DSPs (qcom_q6v5_pas) before hibernation while userspace is
-      # still running (so PipeWire releases the sound card). Bluetooth (hci0)
-      # stays open so kernel patches 2286-2288 auto-recover it across restore.
+      # which otherwise causes a 50k+ IRQ/sec hard-IRQ storm on CPU 0), gpio-keys
+      # (whose built-in instance in the initrd loading kernel switches PDC pin 70
+      # from dual-edge to rising-edge-only during quiesce when wakeup is enabled,
+      # leaving lid-close undetected after restore), and Qualcomm DSPs
+      # (qcom_q6v5_pas) before hibernation while userspace is still running (so
+      # PipeWire releases the sound card). Bluetooth (hci0) stays open so kernel
+      # patches 2286-2288 auto-recover it across restore.
       hibernateDriversScript = pkgs.writeShellApplication {
         name = "surface-qcom-hibernate-drivers";
         runtimeInputs = [
@@ -218,6 +221,17 @@
               done
             fi
 
+            # Rebind gpio-keys so gpio_keys_probe() re-requests GPIO 2 (lid switch)
+            # with IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING, restoring PDC pin 70
+            # from rising-edge-only back to dual-edge, while keeping wakeup disabled.
+            if [[ -e $state/gpio_keys ]] && ! bound gpio-keys gpio-keys; then
+              log "rebinding gpio-keys"
+              echo gpio-keys >"$drivers/gpio-keys/bind" 2>/dev/null || log "rebinding gpio-keys failed"
+              if [[ -w $sys/devices/platform/gpio-keys/power/wakeup ]]; then
+                echo disabled >"$sys/devices/platform/gpio-keys/power/wakeup"
+              fi
+            fi
+
             watchdog_off
             rm -rf -- "$state"
           }
@@ -256,6 +270,11 @@
               # aborting hibernation once ath12k powers off WCN7850.
               if [[ -w $sys/bus/pci/devices/0004:00:00.0/power/wakeup ]]; then
                 echo disabled >"$sys/bus/pci/devices/0004:00:00.0/power/wakeup"
+              fi
+
+              if bound gpio-keys gpio-keys; then
+                : >"$state/gpio_keys"
+                echo gpio-keys >"$drivers/gpio-keys/unbind" 2>/dev/null || log "unbinding gpio-keys failed"
               fi
 
               mapfile -t wifi < <(wifi_modules)
@@ -332,7 +351,7 @@
       };
 
       systemd.services.surface-qcom-hibernate = {
-        description = "Stop Snapdragon X1 DSPs, Wi-Fi, SPI touchpad, and SPMI IRQ drivers around hibernation";
+        description = "Stop Snapdragon X1 DSPs, Wi-Fi, SPI touchpad, SPMI IRQ, and lid drivers around hibernation";
         before = [
           "sleep-actions.service"
           "sleep.target"

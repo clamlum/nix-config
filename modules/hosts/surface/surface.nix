@@ -251,7 +251,7 @@ in
         # Prevent spurious ~17-36s wakeups (lid switch + USB D+ lines) and empty-port
         # ss_phy_irq storms under fw_devlink.sync_state=timeout. Only the power button
         # (pmic_pwrkey) will wake the laptop from suspend.
-        ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="gpio-keys", ATTR{power/wakeup}="disabled"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", KERNEL=="gpio-keys", ATTR{power/wakeup}="disabled"
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a400000.usb", ATTR{power/wakeup}="disabled"
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a600000.usb", ATTR{power/wakeup}="disabled"
         ACTION=="add|change", SUBSYSTEM=="platform", KERNEL=="a800000.usb", ATTR{power/wakeup}="disabled"
