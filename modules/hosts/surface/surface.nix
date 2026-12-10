@@ -60,6 +60,7 @@ in
         nixos.fuzzel
         nixos.quickshell
         nixos.luciole
+        nixos.steam-arm64
 
         # Shell
         generic.zsh
