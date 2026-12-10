@@ -3,21 +3,6 @@ let
   inherit (config.flake.meta) username;
   inherit (config.flake.modules) generic nixos;
 
-  # Strip removed `boot.initrd.systemd.enable` from upstream x1e-nixos kernel module
-  x1eKernelModule =
-    { pkgs, lib, ... }@args:
-    let
-      m = inputs.x1e-nixos.nixosModules.kernel args;
-    in
-    m
-    // {
-      boot = m.boot // {
-        initrd = m.boot.initrd // {
-          systemd = builtins.removeAttrs m.boot.initrd.systemd [ "enable" ];
-        };
-      };
-    };
-
   # Replace upstream `mem_sleep_default=s2idle` with `deep` (configured below)
   x1eBootModule =
     { pkgs, lib, ... }@args:
@@ -30,6 +15,25 @@ let
         kernelParams = builtins.filter (p: p != "mem_sleep_default=s2idle") m.boot.kernelParams;
       };
     };
+
+  # Upstream Linux 7.3+ already includes the Surface SAM node in x1e80100-microsoft-romulus.dtsi
+  x1eHardwareModule =
+    { config, lib, pkgs, ... }@args:
+    let
+      m = inputs.x1e-nixos.nixosModules.hardware args;
+    in
+    m
+    // {
+      config = m.config // {
+        hardware = m.config.hardware // {
+          deviceTree = m.config.hardware.deviceTree // {
+            overlays = builtins.filter (
+              o: o.name != "surface-laptop-7-sam"
+            ) m.config.hardware.deviceTree.overlays;
+          };
+        };
+      };
+    };
 in
 {
   flake.modules.nixos.surface =
@@ -37,10 +41,8 @@ in
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
-        x1eKernelModule
-        inputs.x1e-nixos.nixosModules.kernel-modules
         x1eBootModule
-        inputs.x1e-nixos.nixosModules.hardware
+        x1eHardwareModule
 
         # Base
         generic.nix-settings
@@ -129,10 +131,6 @@ in
         }
       );
 
-      # Software EC reset sysfs trigger (/sys/kernel/ec_reboot/reboot) if the EC
-      # ever cuts touchpad/keyboard power after a bad sleep cycle.
-      x1e.ecReboot = true;
-
       powerManagement = {
         powerDownCommands = ''
           # Out-of-tree spi-hid has no suspend/resume PM callbacks; tear it down cleanly.
@@ -218,13 +216,6 @@ in
       services.iptsd.enable = true;
 
       systemd.tpm2.enable = false;
-
-      boot.kernelPatches = [
-        {
-          name = "tools-types-u128";
-          patch = ../../../resources/surface/tools-types-u128.patch;
-        }
-      ];
 
       boot.initrd.kernelModules = [
         "qrtr_smd"
