@@ -1,0 +1,39 @@
+From 3a40be5397e00000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Dale Whinham <daleyo@gmail.com>
+Date: Sat, 21 Nov 2026 00:00:00 +0000
+Subject: [PATCH] firmware: arm_scmi: Don't mark OPPs as turbo without a sustained frequency
+
+On Qualcomm X1P64100 (10-core Snapdragon X Plus), CPUCP firmware reports
+sustained_freq_khz = 0 for the two 3-core clusters (clusters 1 and 2,
+each with 1 core fused off). Previously this caused every OPP in those
+clusters to be marked as turbo, leaving scmi-cpufreq with zero usable
+non-turbo OPPs when boost is disabled and preventing cpufreq policy
+creation for clusters 1 and 2.
+
+Treat sustained_freq_khz == 0 as "not provided" so OPPs are not marked
+as turbo in that case.
+
+Fixes: a897575e79d7 ("firmware: arm_scmi: Add support for marking certain frequencies as turbo")
+---
+ drivers/firmware/arm_scmi/perf.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/firmware/arm_scmi/perf.c b/drivers/firmware/arm_scmi/perf.c
+--- a/drivers/firmware/arm_scmi/perf.c
++++ b/drivers/firmware/arm_scmi/perf.c
+@@ -879,8 +879,13 @@ static int scmi_dvfs_device_opps_add(const struct scmi_protocol_handle *ph,
+ 		else
+ 			freq = dom->opp[idx].indicative_freq * dom->mult_factor;
+ 
+-		/* All OPPs above the sustained frequency are treated as turbo */
+-		data.turbo = freq > dom->sustained_freq_khz * 1000UL;
++		/*
++		 * All OPPs above the sustained frequency are treated as turbo.
++		 * A sustained frequency of 0 means the firmware didn't provide
++		 * one, so don't mark anything as turbo in that case.
++		 */
++		data.turbo = dom->sustained_freq_khz &&
++			     freq > dom->sustained_freq_khz * 1000UL;
+ 
+ 		data.level = dom->opp[idx].perf;
+ 		data.freq = freq;

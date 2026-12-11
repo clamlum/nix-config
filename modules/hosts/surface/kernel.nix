@@ -32,6 +32,10 @@ let
         name = "msm-vrr-avr-7.3";
         patch = ../../../resources/surface/msm-vrr-avr-7.3.patch;
       }
+      {
+        name = "arm-scmi-no-turbo-without-sustained-freq";
+        patch = ../../../resources/surface/arm-scmi-no-turbo-without-sustained-freq.patch;
+      }
     ]
     ++ map (name: {
       name = builtins.replaceStrings [ ".patch" ] [ "" ] name;

@@ -3,7 +3,10 @@ let
   inherit (config.flake.meta) username;
   inherit (config.flake.modules) generic nixos;
 
-  # Replace upstream `mem_sleep_default=s2idle` with `deep` (configured below)
+  # Replace upstream `mem_sleep_default=s2idle` with `deep` (configured below).
+  # Keep `clk_ignore_unused` and `pd_ignore_unused` — required on x1e80100 because
+  # modular drivers (such as phy_qcom_qmp_pcie for NVMe) load in initrd after
+  # late_initcall_sync would otherwise gate their UEFI-initialized clocks/GDSCs.
   x1eBootModule =
     { pkgs, lib, ... }@args:
     let
@@ -38,6 +41,13 @@ in
 {
   flake.modules.nixos.surface =
     { pkgs, lib, ... }:
+    let
+      setSchedutilRateLimit = pkgs.writeShellScript "set-schedutil-rate-limit" ''
+        for f in /sys/devices/system/cpu/cpufreq/policy*/schedutil/rate_limit_us; do
+          [ -w "$f" ] && printf '1000\n' > "$f"
+        done
+      '';
+    in
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
@@ -91,6 +101,8 @@ in
       # Use PSCI deep sleep (offlines secondary CPUs) and allow fw_devlink sync_state
       # to time out past driverless devices (3d6a000.gmu, 1dfa000.crypto) so DDR and
       # USB QMP PHYs can power-collapse during suspend.
+      # Leave PCIe ASPM on [default] (already enables L1 on both NVMe and WCN7850;
+      # `powersave` turns on `clkpm=1` on WD SN740 NVMe and causes continuous AER RxErrs).
       boot.kernelParams = [
         "mem_sleep_default=deep"
         "fw_devlink.sync_state=timeout"
@@ -190,9 +202,12 @@ in
       # Give swayidle/quickshell extra headroom to finish locking before sleep.
       services.logind.settings.Login.InhibitDelayMaxSec = 15;
 
-      # Log suspend/resume phases and wake IRQs in journalctl for troubleshooting.
+      # Log suspend/resume phases and wake IRQs in journalctl, and raise schedutil
+      # rate_limit_us from 45us to 1000us (Qualcomm SCMI v2.0 firmware 0x20000 drops
+      # fast-channel frequency requests spaced closer than ~500us).
       systemd.tmpfiles.rules = [
         "w /sys/power/pm_debug_messages - - - - 1"
+        "w /sys/devices/system/cpu/cpufreq/policy*/schedutil/rate_limit_us - - - - 1000"
       ];
 
       hardware.graphics = {
@@ -261,9 +276,16 @@ in
         # hibernation once ath12k powers down WCN7850 via pwrseq.
         ACTION=="add|change", SUBSYSTEM=="pci", KERNEL=="0004:00:00.0", ATTR{power/wakeup}="disabled"
 
-        # Enable runtime PM on Qualcomm USB controllers (upstream x1e-nixos matches
-        # stale driver name `dwc3-qcom-legacy`, while Linux 7.1 uses `dwc3-qcom`).
-        ACTION=="add|change", SUBSYSTEM=="platform", DRIVER=="dwc3-qcom", ATTR{power/control}="auto"
+        # Enable runtime PM across the full Qualcomm USB stack (dwc3-qcom, xhci-hcd,
+        # and QMP USB/combo PHYs) so idle USB controllers and GDSCs can power-collapse.
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="dwc3-qcom", ATTR{power/control}="auto", ATTR{power/autosuspend_delay_ms}="200"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="xhci-hcd", ATTR{power/control}="auto"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="qcom-qmp-usb-phy", ATTR{power/control}="auto"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="qcom-qmp-combo-phy", ATTR{power/control}="auto"
+
+        # Ensure schedutil rate_limit_us=1000 is applied if scmi-cpufreq binds after tmpfiles.
+        ACTION=="add|change|bind", SUBSYSTEM=="scmi_protocol", DRIVER=="scmi-cpufreq", \
+          RUN+="${setSchedutilRateLimit}"
 
         ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="backlight", \
           RUN+="${pkgs.coreutils}/bin/chown root:video /sys/class/backlight/%k/brightness", \
