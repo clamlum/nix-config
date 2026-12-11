@@ -320,6 +320,8 @@ in
       };
 
       system.stateVersion = "26.11";
+
+      programs.kdeconnect.enable = true;
     };
 
   flake.nixosConfigurations.surface = inputs.nixpkgs.lib.nixosSystem {
