@@ -18,6 +18,7 @@ in
               patches = (old.patches or [ ]) ++ [
                 ../../resources/mango/gesture-pan-direction.patch
                 ../../resources/mango/sloppy-focus-wait-animation.patch
+                ../../resources/mango/move-tag.patch
               ];
             });
       };

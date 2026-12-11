@@ -1,0 +1,167 @@
+--- a/include/mango/layout/arrange.h
++++ b/include/mango/layout/arrange.h
+@@ -51,6 +51,8 @@
+ 
+ void tag_gather_move_pertag(Monitor *m, uint32_t dst, uint32_t src);
+ 
++void tag_swap_pertag(Monitor *m, uint32_t a, uint32_t b);
++
+ void arrange(Monitor *m, bool want_animation, bool from_view);
+ #endif
+ 
+--- a/src/layout/arrange.c
++++ b/src/layout/arrange.c
+@@ -1315,6 +1315,36 @@
+ 	tag_gather_reset_slot(m, src);
+ }
+ 
++// swap pertag state between slots a and b.
++void tag_swap_pertag(Monitor *m, uint32_t a, uint32_t b) {
++	if (!m || !m->pertag || a == b || a >= PERTAG_SLOTS || b >= PERTAG_SLOTS)
++		return;
++
++#define SWAP_PERTAG(type, field)                                               \
++	do {                                                                       \
++		type _tmp = m->pertag->field[a];                                       \
++		m->pertag->field[a] = m->pertag->field[b];                             \
++		m->pertag->field[b] = _tmp;                                            \
++	} while (0)
++
++	SWAP_PERTAG(int32_t, nmasters);
++	SWAP_PERTAG(float, mfacts);
++	SWAP_PERTAG(int32_t, no_hide);
++	SWAP_PERTAG(int32_t, no_render_border);
++	SWAP_PERTAG(int32_t, open_as_floating);
++	SWAP_PERTAG(float, scroller_default_proportion);
++	SWAP_PERTAG(float, scroller_default_proportion_single);
++	SWAP_PERTAG(int32_t, scroller_ignore_proportion_single);
++	SWAP_PERTAG(struct DwindleNode *, dwindle_root);
++	SWAP_PERTAG(const Layout *, config_ltidxs);
++	SWAP_PERTAG(const Layout *, ltidxs);
++	SWAP_PERTAG(struct TagScrollerState *, scroller_state);
++	SWAP_PERTAG(struct TagTabState *, tab_state);
++	SWAP_PERTAG(struct TagRatioState *, tag_ratio_state);
++
++#undef SWAP_PERTAG
++}
++
+ // Compact occupied tags on this monitor to 1..k (e.g. 1,3,9 -> 1,2,3).
+ void tag_gather_apply(Monitor *m) {
+ 	Client *c;
+--- a/include/mango/dispatch/bind.h
++++ b/include/mango/dispatch/bind.h
+@@ -58,6 +58,8 @@
+ int32_t view_to_left(const Arg *arg);
+ int32_t view_to_right(const Arg *arg);
+ int32_t view_insert(const Arg *arg);
++int32_t move_tag_left(const Arg *arg);
++int32_t move_tag_right(const Arg *arg);
+ int32_t view_to_left_have_client(const Arg *arg);
+ int32_t view_to_right_have_client(const Arg *arg);
+ int32_t viewprev_have_client(const Arg *arg);
+--- a/src/dispatch/bind.c
++++ b/src/dispatch/bind.c
+@@ -2217,6 +2217,90 @@
+ 	return 0;
+ }
+ 
++static uint32_t tag_last_occupied_num(Monitor *m) {
++	uint32_t last = 0, n;
++	Client *c = NULL;
++
++	wl_list_for_each(c, &server.clients, link) {
++		if (c->mon != m || c->iskilling || (c->tags & TAG0_MASK))
++			continue;
++		n = tags_last_tag_num(c->tags & TAGMASK);
++		if (n > last)
++			last = n;
++	}
++	return last;
++}
++
++static void move_tag_shift(int dir) {
++	Monitor *m = server.selected_monitor;
++	Client *c;
++	uint32_t curmask, cur, target, max_tag;
++	uint32_t map[tag_num_MAX + 1] = {0};
++
++	if (!m || m->isoverview || m->is_ws_overview || is_special_active(m) ||
++		m->pertag->curtag == 0)
++		return;
++
++	curmask = m->tagset[m->seltags] & TAGMASK;
++	if (!curmask || (curmask & (curmask - 1)))
++		return;
++
++	cur = get_tags_first_tag_num(curmask);
++	if (!cur || cur > (uint32_t)config.tag_num)
++		return;
++
++	if (dir < 0) {
++		if (cur <= 1)
++			return;
++		target = cur - 1;
++	} else {
++		max_tag = config.tag_gather ? tag_last_occupied_num(m)
++									: (uint32_t)config.tag_num;
++		if (cur >= max_tag || cur >= (uint32_t)config.tag_num)
++			return;
++		target = cur + 1;
++	}
++
++	map[cur] = target;
++	map[target] = cur;
++
++	wl_list_for_each(c, &server.clients, link) {
++		if (c->mon != m || c->iskilling)
++			continue;
++		if (!(c->tags & TAG0_MASK))
++			c->tags = tag_remap_mask(c->tags, map);
++		if (c->oldtags && !(c->oldtags & TAG0_MASK))
++			c->oldtags = tag_remap_mask(c->oldtags, map);
++	}
++
++	m->tagset[m->seltags] = tag_remap_mask(m->tagset[m->seltags], map);
++	m->tagset[m->seltags ^ 1] = tag_remap_mask(m->tagset[m->seltags ^ 1], map);
++	m->ovbk_current_tagset = tag_remap_mask(m->ovbk_current_tagset, map);
++	m->ovbk_prev_tagset = tag_remap_mask(m->ovbk_prev_tagset, map);
++
++	if (m->pertag->curtag <= (uint32_t)config.tag_num && map[m->pertag->curtag])
++		m->pertag->curtag = map[m->pertag->curtag];
++	if (m->pertag->prevtag <= (uint32_t)config.tag_num &&
++		map[m->pertag->prevtag])
++		m->pertag->prevtag = map[m->pertag->prevtag];
++
++	tag_swap_pertag(m, cur, target);
++	printstatus(IPC_WATCH_ARRANGGE);
++	workspace_overview_layout_changed(m);
++}
++
++int32_t move_tag_left(const Arg *arg) {
++	(void)arg;
++	move_tag_shift(-1);
++	return 0;
++}
++
++int32_t move_tag_right(const Arg *arg) {
++	(void)arg;
++	move_tag_shift(1);
++	return 0;
++}
++
+ int32_t view_to_left_have_client(const Arg *arg) {
+ 	view_shift_tag_have_client(arg, -1);
+ 	return 0;
+--- a/src/config/binding_parse.c
++++ b/src/config/binding_parse.c
+@@ -627,6 +627,10 @@
+ 	} else if (strcmp(func_name, "tagtoright") == 0) {
+ 		func = tag_to_right;
+ 		(*arg).i = atoi(arg_value);
++	} else if (strcmp(func_name, "movetagleft") == 0) {
++		func = move_tag_left;
++	} else if (strcmp(func_name, "movetagright") == 0) {
++		func = move_tag_right;
+ 	} else if (strcmp(func_name, "killclient") == 0) {
+ 		func = kill_client;
+ 		(*arg).i = parse_force(arg_value);
