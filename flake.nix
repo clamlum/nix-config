@@ -99,5 +99,11 @@
       "pipe-operators"
       "auto-optimise-store"
     ];
+    extra-substituters = [
+      "https://cache.clamlum.com"
+    ];
+    extra-trusted-public-keys = [
+      "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
+    ];
   };
 }
