@@ -7,6 +7,7 @@ let
         lib,
         stdenv,
         fetchurl,
+        runCommand,
         nodejs_24,
         autoPatchelfHook,
         addDriverRunpath,
@@ -77,6 +78,17 @@ let
 
         manifest = builtins.fromJSON (builtins.readFile target.manifestFile);
         version = lib.concatMapStringsSep "." toString manifest.full.host_version;
+
+        # Upstream Phoenix moved the experiment name &str to +2*width inside its
+        # definition struct, so GOT/pointer-table entries point to slot - 2*width.
+        patcherSrc = runCommand "discord-phoenix-patcher-patched" { } ''
+          cp -r "${inputs.discord-phoenix-patcher}" "$out"
+          chmod -R u+w "$out"
+          substituteInPlace "$out/src/native/host.ts" \
+            --replace-fail \
+              'const definitions = new Set(slots);' \
+              'const definitions = new Set(slots); for (const slot of [...slots]) { if (slot >= 2 * width) { definitions.add(slot - 2 * width); slots.add(slot - 2 * width); } }'
+        '';
 
         runtimeLibs = map lib.getLib [
           alsa-lib
@@ -205,7 +217,7 @@ let
         buildPhase = ''
           runHook preBuild
 
-          node "${inputs.discord-phoenix-patcher}/scripts/patchDesktop.ts" \
+          node "${patcherSrc}/scripts/patchDesktop.ts" \
             --input "$src" \
             --sha256 "${manifest.full.package_sha256}" \
             --platform linux \
