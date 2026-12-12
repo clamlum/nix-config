@@ -10,7 +10,15 @@
         "nvme"
         "usb_storage"
       ];
-      boot.initrd.kernelModules = [ ];
+      boot.initrd.kernelModules = [
+        "surface_aggregator"
+        "surface_aggregator_registry"
+        "surface_aggregator_hub"
+        "surface_hid_core"
+        "surface_hid"
+        "surface_kbd"
+        "hid_generic"
+      ];
       boot.kernelModules = [ ];
       boot.extraModulePackages = [ ];
 
@@ -21,6 +29,7 @@
           "subvol=@"
           "compress=zstd"
           "noatime"
+          "x-systemd.device-timeout=0"
         ];
       };
 
@@ -77,6 +86,11 @@
           size = 16384;
         }
       ];
+
+      boot.initrd.luks.devices."cryptroot" = {
+        device = "/dev/disk/by-uuid/f1f49a44-1f23-4301-b3a8-568d1c56f4ee";
+        allowDiscards = true;
+      };
 
       nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";
     };

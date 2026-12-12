@@ -112,7 +112,10 @@ in
       boot.kernelParams = [
         "mem_sleep_default=deep"
         "fw_devlink.sync_state=timeout"
+        "quiet"
       ];
+
+      boot.consoleLogLevel = lib.mkForce 4;
 
       networking.hostName = "surface";
 
