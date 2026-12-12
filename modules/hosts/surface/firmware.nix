@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.surface =
+  flake.modules.nixos.surface-firmware =
     { pkgs, lib, ... }:
     let
       sl7-firmware = pkgs.stdenvNoCC.mkDerivation {
@@ -7,8 +7,8 @@
         version = "26100.25.013.35106.0";
 
         src = pkgs.fetchurl {
-          url = "https://download.microsoft.com/download/b7ca2c3f-d320-4795-be0f-529a0117abb4/SurfaceLaptop7_ARM_Win11_26100_26.053.36539.0.msi";
-          hash = "sha256-ZrbhrOfl8BvFks1MmueKowu7DgSrV0kc0D7CqqbhIps=";
+          url = "https://mirror.clamlum.com/surface/SurfaceLaptop7_ARM_Win11_26100_26.101.6391.0.msi";
+          hash = "sha256-TEZAIF+hgcx6ybwUw1kD0xR1N8virolAuirejnriUwU=";
         };
 
         nativeBuildInputs = [ pkgs.msitools ];

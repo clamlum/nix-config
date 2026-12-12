@@ -1,6 +1,5 @@
-{ inputs, config, ... }:
+{ inputs, ... }:
 let
-  inherit (config.flake.meta) username;
   x1eSrc = inputs.x1e-nixos;
   hibernatePatchDir = ../../../resources/surface/hibernate-patches;
 
@@ -43,7 +42,7 @@ let
     }) hibernatePatchNames;
 in
 {
-  flake.modules.nixos.surface =
+  flake.modules.nixos.surface-kernel =
     {
       pkgs,
       lib,
@@ -166,7 +165,6 @@ in
         includeDefaultModules = lib.mkForce false;
         systemd = {
           emergencyAccess = true;
-          tpm2.enable = false;
         };
         kernelModules = [
           "msm"
@@ -280,26 +278,5 @@ in
           "surface_temp"
         ];
       };
-
-      nix.distributedBuilds = true;
-      nix.buildMachines = [
-        {
-          hostName = "192.168.2.14";
-          system = "x86_64-linux";
-          sshUser = "nixremote";
-          sshKey = "/home/${username}/.ssh/id_ed25519";
-          publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUhCSTAyaTk2VWdybmZmV3lpbkhUQVM0M0xROTYvRnd5NTFnS285TktrVXQgcm9vdEBuaXgtY2FjaGUK";
-          maxJobs = 16;
-          speedFactor = 4;
-          supportedFeatures = [
-            "nixos-test"
-            "benchmark"
-            "big-parallel"
-            "kvm"
-          ];
-        }
-      ];
-
-      nix.settings.builders-use-substitutes = true;
     };
 }

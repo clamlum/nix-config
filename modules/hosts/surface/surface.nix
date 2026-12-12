@@ -45,6 +45,53 @@ let
     };
 in
 {
+  flake.modules.nixos.surface-x1e =
+    { lib, ... }:
+    {
+      imports = [
+        x1eBootModule
+        x1eHardwareModule
+      ];
+
+      nixpkgs.overlays = [
+        inputs.custom-pkgs.overlays.default
+        (final: prev: {
+          x1e80100-firmware = prev.x1e80100-firmware.overrideAttrs (_: {
+            version = "26100_26.101.6391.0";
+            src = final.fetchurl {
+              url = "https://mirror.clamlum.com/surface/SurfaceLaptop7_ARM_Win11_26100_26.101.6391.0.msi";
+              hash = "sha256-TEZAIF+hgcx6ybwUw1kD0xR1N8virolAuirejnriUwU=";
+            };
+          });
+          iptsd = prev.iptsd.overrideAttrs (old: {
+            version = "3.1.0-fork";
+            src = final.fetchFromGitHub {
+              owner = "andreasbjorshol";
+              repo = "iptsd";
+              rev = "master";
+              hash = "sha256-qBFcjLICzlqv0M8qT3g3RmEqrr8hP/y7saAoffT5C3U=";
+            };
+            patches = [ ];
+            env = (old.env or { }) // {
+              PKG_CONFIG_SYSTEMD_SYSTEMDSLEEPDIR = "${placeholder "out"}/lib/systemd/system-sleep";
+            };
+          });
+        })
+      ];
+
+      specialisation = lib.mkForce { };
+
+      systemd.tpm2.enable = false;
+      boot.initrd.systemd.tpm2.enable = false;
+
+      boot.initrd.kernelModules = [
+        "qrtr_smd"
+        "qcom_pd_mapper"
+      ];
+
+      boot.kernelModules = [ "qcom_pd_mapper" ];
+    };
+
   flake.modules.nixos.surface =
     { pkgs, lib, ... }:
     let
@@ -57,8 +104,9 @@ in
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
-        x1eBootModule
-        x1eHardwareModule
+        nixos.surface-x1e
+        nixos.surface-kernel
+        nixos.surface-firmware
 
         # Base
         generic.nix-settings
@@ -120,25 +168,6 @@ in
       networking.hostName = "surface";
 
       greeter.scale = "1.6";
-
-      nixpkgs.overlays = [
-        inputs.custom-pkgs.overlays.default
-        (final: prev: {
-          iptsd = prev.iptsd.overrideAttrs (old: {
-            version = "3.1.0-fork";
-            src = final.fetchFromGitHub {
-              owner = "andreasbjorshol";
-              repo = "iptsd";
-              rev = "master";
-              hash = "sha256-qBFcjLICzlqv0M8qT3g3RmEqrr8hP/y7saAoffT5C3U=";
-            };
-            patches = [ ];
-            env = (old.env or { }) // {
-              PKG_CONFIG_SYSTEMD_SYSTEMDSLEEPDIR = "${placeholder "out"}/lib/systemd/system-sleep";
-            };
-          });
-        })
-      ];
 
       boot.loader.systemd-boot.extraFiles = lib.mkForce (
         let
@@ -244,18 +273,7 @@ in
       #   }
       # ];
 
-      specialisation = lib.mkForce { };
-
       services.iptsd.enable = true;
-
-      systemd.tpm2.enable = false;
-
-      boot.initrd.kernelModules = [
-        "qrtr_smd"
-        "qcom_pd_mapper"
-      ];
-
-      boot.kernelModules = [ "qcom_pd_mapper" ];
 
       environment.systemPackages = [
         pkgs.brightnessctl
