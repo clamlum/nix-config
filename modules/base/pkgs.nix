@@ -20,7 +20,7 @@ in
         pkgs.mpv
         pkgs.ffmpeg
 
-        pkgs.bitwarden-desktop
+        pkgs.antigravity-cli
 
         inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
@@ -42,7 +42,8 @@ in
         pkgs.p7zip
         pkgs.nautilus
 
-        pkgs.antigravity-cli
+        pkgs.bitwarden-desktop
+
         pkgs.antigravity-acp
         pkgs.antigravity-ide
         pkgs.bubblewrap
@@ -72,6 +73,14 @@ in
         (pkgs.prismlauncher.override {
           additionalLibs = [ pkgs.freetype ];
         })
+      ];
+    };
+
+  flake.modules.darwin.pkgs-darwin =
+    { pkgs, ... }:
+    {
+      environment.systemPackages = [
+        pkgs.vesktop
       ];
     };
 }

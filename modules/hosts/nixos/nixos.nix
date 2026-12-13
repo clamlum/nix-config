@@ -22,8 +22,8 @@ in
         # Apps & Terminals
         generic.zed
         generic.kopuz
+        generic.wezterm
         nixos.ladybird
-        nixos.wezterm
         nixos.android
         nixos.gaming
         nixos.obs

@@ -1,6 +1,6 @@
 {
   flake.modules.generic.zed =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
       caBundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
 
@@ -24,8 +24,10 @@
         zed-wrapped
         pkgs.nil
         pkgs.nixd
-        pkgs.kdePackages.qtdeclarative
         pkgs.nixfmt
+      ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+        pkgs.kdePackages.qtdeclarative
       ];
     };
 }

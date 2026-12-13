@@ -120,7 +120,7 @@ in
         # Apps & Terminals
         generic.zed
         generic.kopuz
-        nixos.wezterm
+        generic.wezterm
         nixos.fuzzel
         nixos.quickshell
         nixos.luciole

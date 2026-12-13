@@ -48,7 +48,7 @@ UPDATE_INPUTS=0
 GC=0
 FLAKE="$HOME/nix-config"
 ACTION="switch"
-OUTPUT=$(hostname)
+OUTPUT=$(hostname -s)
 
 while getopts ":huigf:a:o:" opt; do
     case "$opt" in
@@ -101,7 +101,11 @@ if [[ "$UPGRADE" -eq 1 ]]; then
 fi
 
 
-COMMAND=(nh os)
+if [[ "$(uname -s)" == "Darwin" ]]; then
+    COMMAND=(nh darwin)
+else
+    COMMAND=(nh os)
+fi
 
 echo "Using output: $OUTPUT"
 

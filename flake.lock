@@ -1,39 +1,5 @@
 {
   "nodes": {
-    "apple-silicon-support": {
-      "inputs": {
-        "flake-compat": "flake-compat",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796611827,
-        "narHash": "sha256-ySWPcZcaWwSUdafcwrCO8x1rxhLdbRDPoeABilmq4f0=",
-        "owner": "nix-community",
-        "repo": "nixos-apple-silicon",
-        "rev": "63771ad9cbd476931681191c1b93cd9a8a497dc0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixos-apple-silicon",
-        "type": "github"
-      }
-    },
-    "asahi-firmware": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787546558,
-        "narHash": "sha256-pQpattmS9VmO3ZIQUFn66az8GSmB4IvYhTTCFn6SUmo=",
-        "path": "/etc/nixos-firmware",
-        "type": "path"
-      },
-      "original": {
-        "path": "/etc/nixos-firmware",
-        "type": "path"
-      }
-    },
     "crane": {
       "locked": {
         "lastModified": 1783203018,
@@ -41,21 +7,6 @@
         "owner": "ipetkov",
         "repo": "crane",
         "rev": "80db5bdc391be8a1794f6d8a2d56e3a84ebcede2",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ipetkov",
-        "repo": "crane",
-        "type": "github"
-      }
-    },
-    "crane_2": {
-      "locked": {
-        "lastModified": 1787326676,
-        "narHash": "sha256-lWhBbBvC05/xwivKBBiM2YNizpmgqCgyOIzomvRuwxs=",
-        "owner": "ipetkov",
-        "repo": "crane",
-        "rev": "692f7e9ef2ece8125b466f66f2af532b3edaed0d",
         "type": "github"
       },
       "original": {
@@ -143,21 +94,6 @@
       }
     },
     "flake-compat": {
-      "locked": {
-        "lastModified": 1761640442,
-        "narHash": "sha256-AtrEP6Jmdvrqiv4x2xa5mrtaIp3OEe8uBYCDZDS+hu8=",
-        "owner": "nix-community",
-        "repo": "flake-compat",
-        "rev": "4a56054d8ffc173222d09dad23adf4ba946c8884",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "flake-compat",
-        "type": "github"
-      }
-    },
-    "flake-compat_2": {
       "flake": false,
       "locked": {
         "lastModified": 1767039857,
@@ -293,11 +229,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796891401,
-        "narHash": "sha256-uS1d15NgaopdY5pW1CdoHqgYopKmRgeBHqaBcssANuM=",
+        "lastModified": 1797132693,
+        "narHash": "sha256-gdsu1yBawlFSU/ykRcYC/QMzeHOroW0pFQEAPFb1Ld8=",
         "owner": "clamlum",
         "repo": "helium-flake",
-        "rev": "a08a6de334146ef0e9be0c2f5cc584795b0d7f92",
+        "rev": "8a9a567948c18876ce5e36474a0f8026f30ef711",
         "type": "github"
       },
       "original": {
@@ -350,11 +286,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797002875,
-        "narHash": "sha256-mol+18/smZqeJe/sVE2FEPcfaNAiwT0b7OIzxiCb0kE=",
+        "lastModified": 1797147596,
+        "narHash": "sha256-FeNNQ0jg67lDVfxGN86l/ansqhT2DloNWOriEd9W9Rg=",
         "ref": "refs/heads/master",
-        "rev": "a921c6f4cc6220efd0caeb58ed7d73b7434df28d",
-        "revCount": 1842,
+        "rev": "45f5a65f6c0ef3b39e561abf3490770e85012a72",
+        "revCount": 1845,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -379,6 +315,18 @@
         "owner": "Kopuz-org",
         "repo": "kopuz-legacy",
         "type": "github"
+      }
+    },
+    "kopuz-releases": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-gQFTIaAjwakk34dTWEqmvLJJ1cXHm/kQXLCsirjWPZI=",
+        "type": "file",
+        "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
       }
     },
     "ladybird-pr": {
@@ -441,7 +389,7 @@
     },
     "nix-cachyos-kernel": {
       "inputs": {
-        "flake-compat": "flake-compat_2",
+        "flake-compat": "flake-compat",
         "flake-parts": "flake-parts_3",
         "nixpkgs": "nixpkgs_3"
       },
@@ -457,6 +405,27 @@
         "owner": "xddxdd",
         "ref": "release",
         "repo": "nix-cachyos-kernel",
+        "type": "github"
+      }
+    },
+    "nix-darwin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797128794,
+        "narHash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "ref": "master",
+        "repo": "nix-darwin",
         "type": "github"
       }
     },
@@ -634,41 +603,6 @@
         "type": "github"
       }
     },
-    "nixpkgs_6": {
-      "locked": {
-        "lastModified": 1787525875,
-        "narHash": "sha256-sKbMlkDCBVmAjUVT94LwhVtET/YEMtZaFdn5UduWxz8=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "a3b98866eecd08edac6e61a3081e69540a35020f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "ref": "nixos-26.05",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "not-quite-tiny-dfr": {
-      "inputs": {
-        "crane": "crane_2",
-        "nixpkgs": "nixpkgs_6"
-      },
-      "locked": {
-        "lastModified": 1787795124,
-        "narHash": "sha256-/1+S6I9k+kfjiwf4g1aJaR8p6B+JjlhKw6OHIN38rd0=",
-        "ref": "refs/heads/master",
-        "rev": "cf602c301862bf5febc651076428e0972e234217",
-        "revCount": 210,
-        "type": "git",
-        "url": "ssh://git@github.com/clamlum/not-quite-tiny-dfr.git"
-      },
-      "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/clamlum/not-quite-tiny-dfr.git"
-      }
-    },
     "openmouse-bridge": {
       "flake": false,
       "locked": {
@@ -687,8 +621,6 @@
     },
     "root": {
       "inputs": {
-        "apple-silicon-support": "apple-silicon-support",
-        "asahi-firmware": "asahi-firmware",
         "custom-pkgs": "custom-pkgs",
         "discord-phoenix-manifest-arm64": "discord-phoenix-manifest-arm64",
         "discord-phoenix-manifest-x64": "discord-phoenix-manifest-x64",
@@ -699,14 +631,15 @@
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "kopuz": "kopuz",
+        "kopuz-releases": "kopuz-releases",
         "ladybird-pr": "ladybird-pr",
         "luciole": "luciole",
         "mangowm": "mangowm",
+        "nix-darwin": "nix-darwin",
         "nix-wrapper-modules": "nix-wrapper-modules",
         "nixos-cachyos-eac": "nixos-cachyos-eac",
         "nixpkgs": "nixpkgs_5",
         "nixpkgs-stable": "nixpkgs-stable",
-        "not-quite-tiny-dfr": "not-quite-tiny-dfr",
         "openmouse-bridge": "openmouse-bridge",
         "x1e-nixos": "x1e-nixos"
       }

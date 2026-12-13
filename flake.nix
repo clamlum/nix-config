@@ -11,22 +11,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nix-darwin = {
+      url = "github:nix-darwin/nix-darwin/master";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-wrapper-modules = {
       url = "github:nix-community/nix-wrapper-modules";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    apple-silicon-support = {
-      url = "github:nix-community/nixos-apple-silicon";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    asahi-firmware = {
-      url = "path:/etc/nixos-firmware";
-      flake = false;
-    };
-
-    not-quite-tiny-dfr.url = "git+ssh://git@github.com/clamlum/not-quite-tiny-dfr.git";
 
     x1e-nixos.url = "git+https://git.scug.io/nikkuss/x1e-nixos.git";
 
@@ -37,6 +30,11 @@
 
     kopuz = {
       url = "git+https://github.com/kopuz-org/kopuz?submodules=1";
+    };
+
+    kopuz-releases = {
+      url = "file+https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10";
+      flake = false;
     };
 
     helium = {

@@ -9,7 +9,7 @@ in
     home.file.".wezterm.lua".source = ../../resources/wezterm/wezterm.lua;
   };
 
-  flake.modules.nixos.wezterm = {
+  flake.modules.generic.wezterm = {
     home-manager.users.${username}.imports = [
       config.flake.modules.homeManager.wezterm
     ];

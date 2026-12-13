@@ -103,6 +103,9 @@ in
               if [[ -n $SSH_CONNECTION ]]; then
                   echo "Not running copy command over SSH."
                   cat ~/.ssh/id_ed25519.pub
+              elif command -v pbcopy >/dev/null 2>&1; then
+                  cat ~/.ssh/id_ed25519.pub | pbcopy
+                  echo "Public key copied to clipboard."
               else
                   cat ~/.ssh/id_ed25519.pub | wl-copy
                   echo "Public key copied to clipboard."
@@ -186,6 +189,17 @@ in
           ];
           environment.shells = [
             "${config.wrappers.zsh.wrapper}/bin/zsh"
+          ];
+        })
+        (lib.optionalAttrs (_class == "darwin") {
+          programs.zsh.enable = true;
+          programs.zsh.enableGlobalCompInit = false;
+          programs.zsh.promptInit = "";
+          environment.systemPackages = [
+            (lib.hiPrio config.wrappers.zsh.wrapper)
+          ];
+          environment.shells = [
+            config.wrappers.zsh.wrapper
           ];
         })
       ];
