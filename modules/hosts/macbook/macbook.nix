@@ -20,6 +20,7 @@ in
         generic.zed
         generic.wezterm
         generic.kopuz
+        darwin.launchslop
 
         # Shell
         generic.zsh

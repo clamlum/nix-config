@@ -82,6 +82,11 @@
       url = "github:Open-Wine-Components/egl-umu";
       flake = false;
     };
+
+    launchslop = {
+      url = "github:clamlum/launchslop";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

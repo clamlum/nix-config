@@ -64,11 +64,11 @@
     "discord-phoenix-patcher": {
       "flake": false,
       "locked": {
-        "lastModified": 1797020506,
-        "narHash": "sha256-OeycVXgrul9N69uVumt6crQeRpjqWWF77ochQopeKxU=",
+        "lastModified": 1797159415,
+        "narHash": "sha256-IlxO/v4RGfov7Cc2/zUsQ+Yb9w9avz3hDEWGo4sZDtA=",
         "owner": "Vendicated",
         "repo": "DiscordPhoenixPatcher",
-        "rev": "b7080705d8775d07058f5d2cfa529e3e73c7dfeb",
+        "rev": "7c23b6f9089541c945c53e6f17e3625af518eba9",
         "type": "github"
       },
       "original": {
@@ -249,11 +249,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797038586,
-        "narHash": "sha256-BAeblF1vhRSieACIPO/f7nRQf3Sg+SjUnzUfTohkbkg=",
+        "lastModified": 1797138132,
+        "narHash": "sha256-Pxvay1c8AFqkWxksNkV3MF1vt8HlNSbP+hqBeVnub4U=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "0b24159c6be524bdfa9f757e679c3d3f35cae85e",
+        "rev": "e07373d2912055ee814b53067971ab098ac153d6",
         "type": "github"
       },
       "original": {
@@ -281,16 +281,15 @@
     "kopuz": {
       "inputs": {
         "crane": "crane",
-        "kopuz-legacy": "kopuz-legacy",
         "nixpkgs": "nixpkgs",
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797147596,
-        "narHash": "sha256-FeNNQ0jg67lDVfxGN86l/ansqhT2DloNWOriEd9W9Rg=",
+        "lastModified": 1797182494,
+        "narHash": "sha256-CwBFPoclYVsp/ksKCmwDkmZLCfaLN15tOQajKHq62ao=",
         "ref": "refs/heads/master",
-        "rev": "45f5a65f6c0ef3b39e561abf3490770e85012a72",
-        "revCount": 1845,
+        "rev": "9cb29f8ef15f8a4d8bfc26107e38c9ed050e07b3",
+        "revCount": 1849,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -299,28 +298,12 @@
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
-      }
-    },
-    "kopuz-legacy": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796738610,
-        "narHash": "sha256-R7y+eEQQxlibDHGLuZEzanonjmiYPVusB/JPj7RS3xA=",
-        "owner": "Kopuz-org",
-        "repo": "kopuz-legacy",
-        "rev": "d74dae5cc0cda969c73f776e05e45b76042c6cad",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Kopuz-org",
-        "repo": "kopuz-legacy",
-        "type": "github"
       }
     },
     "kopuz-releases": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-gQFTIaAjwakk34dTWEqmvLJJ1cXHm/kQXLCsirjWPZI=",
+        "narHash": "sha256-TeSBB8Mg+NYD/hoBjbbBCk0SEgjzSBSq7Y3YdqQdp0I=",
         "type": "file",
         "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
       },
@@ -332,11 +315,11 @@
     "ladybird-pr": {
       "flake": false,
       "locked": {
-        "lastModified": 1796810296,
-        "narHash": "sha256-XdBA77ibv2zDnDd2rc3bDHhDq0uKRWAQOOGYOixcCaY=",
+        "lastModified": 1797080036,
+        "narHash": "sha256-wNuSi8j1ClmyjgQ1NLf6bCfyXsRQyxxyeo+5jlKIcMg=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "42c6c52415cb65b7dbd3f5d59c4dd64ea0f91144",
+        "rev": "1124834e1d6dd0d2b4f394e1b9488183bf57f4e2",
         "type": "github"
       },
       "original": {
@@ -346,16 +329,36 @@
         "type": "github"
       }
     },
+    "launchslop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797213933,
+        "narHash": "sha256-5jNnogQhiSeYpLMu0Gdd20c1FHv40qIrYoczQGoDZUg=",
+        "owner": "clamlum",
+        "repo": "launchslop",
+        "rev": "37f335b67efccaaf6014a2fcc7770bdf00772db1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "clamlum",
+        "repo": "launchslop",
+        "type": "github"
+      }
+    },
     "luciole": {
       "inputs": {
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797048046,
-        "narHash": "sha256-LLxM+XUcoY6ZVkedzvTP2kV8vuM1xyk0zhxpt65eP0I=",
+        "lastModified": 1797188661,
+        "narHash": "sha256-SAf3B4pmGc9syLqQRmPGvgqsCskWe927/4aQ6hqin7U=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "725d8710cb2818d6b7d3ac4aed89ca6f1c7f739e",
+        "rev": "4a9bc912373868181d128f52607aaf5bc38c50e3",
         "type": "github"
       },
       "original": {
@@ -373,11 +376,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1797064431,
-        "narHash": "sha256-SqpGaWKLE31HEt+DzUYiOOcE2y302y/RCLwk5hkNBsI=",
+        "lastModified": 1797136095,
+        "narHash": "sha256-iogG4mZC+pQaBG/MEBwnM5fKazOXShK9tzC2YDJl+FY=",
         "owner": "mangowm",
         "repo": "mango",
-        "rev": "6a5e3ab89f6fc074a1c531808e545a64986e55f0",
+        "rev": "1952f686b5b969482ae288c493405400ce2c1a0a",
         "type": "github"
       },
       "original": {
@@ -436,11 +439,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796728926,
-        "narHash": "sha256-0prVQM1fEStnxrBCAERG3LbcqnL9bqAspq660bJvx48=",
+        "lastModified": 1797199512,
+        "narHash": "sha256-CDnqy7SmyAzZdzgSt9Bud0O9ISxVJtiyAtX33EpET0k=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "04fdf55b4aaadff729e506ad4ead2809afb6ab96",
+        "rev": "7883c429e1e74337a9c7ff6b6faf417064b4b89e",
         "type": "github"
       },
       "original": {
@@ -528,11 +531,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1796799557,
-        "narHash": "sha256-rrW2cA6jM5VYd2NOOsqf+MhcY+SbEPWKqzGN5HQ7pIY=",
+        "lastModified": 1796961681,
+        "narHash": "sha256-qKfKNbrQdLlr6oLhAnLBy0DauTxLahtUDAolnDLX+2s=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1a679097240bd2402722c2ee3340320ee9b770c5",
+        "rev": "d80303f81960ce9fb2a936d5346dc2d84b847b6f",
         "type": "github"
       },
       "original": {
@@ -544,11 +547,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-F5k2iGWFHyuGmoT591I+1h26ZbdInh3jETd62cCn8W4=",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "lastModified": 1796840808,
+        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1133805.c555305170f8/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -606,11 +609,11 @@
     "openmouse-bridge": {
       "flake": false,
       "locked": {
-        "lastModified": 1797022034,
-        "narHash": "sha256-onbPPIuoYpZcg+eYFalXmEHiWrYG5gmrBSdLOS/vyPk=",
+        "lastModified": 1797198286,
+        "narHash": "sha256-E29UJozNVDAuOXA9bcrWzE6poBV6+FVVaJ571EO0peA=",
         "owner": "OpenMouse-Project",
         "repo": "OpenMouse-Bridge",
-        "rev": "51632666f15920fc290f089d174d17e3a286b5d0",
+        "rev": "a54dfc25365f7460502e4094facb1f20612733c3",
         "type": "github"
       },
       "original": {
@@ -633,6 +636,7 @@
         "kopuz": "kopuz",
         "kopuz-releases": "kopuz-releases",
         "ladybird-pr": "ladybird-pr",
+        "launchslop": "launchslop",
         "luciole": "luciole",
         "mangowm": "mangowm",
         "nix-darwin": "nix-darwin",
