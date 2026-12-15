@@ -44,6 +44,11 @@
 
     luciole.url = "github:noctalia-dev/luciole";
 
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nixos-cachyos-eac = {
       url = "git+ssh://git@github.com/clamlum/nixos-cachyos-eac.git";
     };
