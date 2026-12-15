@@ -21,6 +21,7 @@ in
         pkgs.ffmpeg
 
         pkgs.antigravity-cli
+        pkgs.antigravity-hub
 
         inputs.helium.packages.${pkgs.stdenv.hostPlatform.system}.default
       ];
