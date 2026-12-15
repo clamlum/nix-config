@@ -47,6 +47,14 @@ Item {
         }
     }
 
+    property real hScrollAccum: 0
+
+    Timer {
+        id: hScrollReset
+        interval: 250
+        onTriggered: root.hScrollAccum = 0
+    }
+
     MouseArea {
         anchors.horizontalCenter: row.horizontalCenter
         width: row.width
@@ -55,12 +63,30 @@ Item {
         enabled: row.width > 0
         hoverEnabled: enabled
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton | Qt.BackButton | Qt.ForwardButton
         onClicked: event => {
             if (event.button === Qt.LeftButton) Services.Mpris.playPause();
             else if (event.button === Qt.MiddleButton) Services.Mpris.previous();
             else if (event.button === Qt.RightButton) Services.Mpris.next();
+            else if (event.button === Qt.BackButton) Services.Mpris.unshift();
+            else if (event.button === Qt.ForwardButton) Services.Mpris.shift();
         }
-        onWheel: Services.Mpris.wheelVolume(wheel.angleDelta.y > 0)
+        onWheel: wheel => {
+            const dx = wheel.angleDelta.x;
+            const dy = wheel.angleDelta.y;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                root.hScrollAccum += dx;
+                hScrollReset.restart();
+                if (root.hScrollAccum <= -120) {
+                    root.hScrollAccum = 0;
+                    Services.Mpris.shift();
+                } else if (root.hScrollAccum >= 120) {
+                    root.hScrollAccum = 0;
+                    Services.Mpris.unshift();
+                }
+            } else if (dy !== 0) {
+                Services.Mpris.wheelVolume(dy > 0);
+            }
+        }
     }
 }

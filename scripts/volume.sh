@@ -9,8 +9,4 @@ if [[ -z "$OPERATION" ]]; then
     exit 2
 fi
 
-if playerctl -p kopuz status >/dev/null 2>&1; then
-    playerctl volume -p kopuz 0.05"$OPERATION"
-else
-    playerctl volume 0.05"$OPERATION"
-fi
+playerctl volume 0.05"$OPERATION"
