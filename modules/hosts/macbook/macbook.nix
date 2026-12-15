@@ -22,6 +22,9 @@ in
         generic.kopuz
         darwin.launchslop
 
+        # Desktop
+        darwin.paneru
+
         # Shell
         generic.zsh
         generic.git
