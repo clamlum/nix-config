@@ -15,6 +15,21 @@
         "type": "github"
       }
     },
+    "crane_2": {
+      "locked": {
+        "lastModified": 1785541369,
+        "narHash": "sha256-6VCYI5xashcnAR1lambqt9FGh0F6kYhg1P2Z0VDlr48=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "508ff4829aefddee8ea62291e86b144b58365724",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
     "custom-pkgs": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -163,6 +178,24 @@
         "type": "github"
       }
     },
+    "flake-parts_4": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib_4"
+      },
+      "locked": {
+        "lastModified": 1782949081,
+        "narHash": "sha256-vp6Y/Grm98ESt6ceOkWiHWyZRDV3J1RID4w+6NWK9yA=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "17c9d6cdfc60c64f4ee8d306f9bc0b4ccb51481e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -278,6 +311,21 @@
         "type": "github"
       }
     },
+    "import-tree_2": {
+      "locked": {
+        "lastModified": 1784254960,
+        "narHash": "sha256-iI88R3wHz8wTKQb5orvpc51L/Xr64AJyxid/0MKa/b8=",
+        "owner": "vic",
+        "repo": "import-tree",
+        "rev": "4ebb10ae17d5f1ad366e7aef5b92cb8eecf24f69",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vic",
+        "repo": "import-tree",
+        "type": "github"
+      }
+    },
     "kopuz": {
       "inputs": {
         "crane": "crane",
@@ -285,11 +333,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797182494,
-        "narHash": "sha256-CwBFPoclYVsp/ksKCmwDkmZLCfaLN15tOQajKHq62ao=",
+        "lastModified": 1797268590,
+        "narHash": "sha256-0Aky4tFyo2ea6lp7DjquDXkkatYDC1YLrfkBpPOAQ3I=",
         "ref": "refs/heads/master",
-        "rev": "9cb29f8ef15f8a4d8bfc26107e38c9ed050e07b3",
-        "revCount": 1849,
+        "rev": "ff3bf79f90fc2e1d02cda9d4e74ccdd8085c3742",
+        "revCount": 1853,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -303,7 +351,7 @@
     "kopuz-releases": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-TeSBB8Mg+NYD/hoBjbbBCk0SEgjzSBSq7Y3YdqQdp0I=",
+        "narHash": "sha256-haKhCuT4PGH1TL0PQaBFv3Z0llRA9naFKDnEvUGl1ro=",
         "type": "file",
         "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
       },
@@ -315,11 +363,11 @@
     "ladybird-pr": {
       "flake": false,
       "locked": {
-        "lastModified": 1797080036,
-        "narHash": "sha256-wNuSi8j1ClmyjgQ1NLf6bCfyXsRQyxxyeo+5jlKIcMg=",
+        "lastModified": 1797271944,
+        "narHash": "sha256-9+j76fFrPbMrr0SvJ5wNukA7FDgL3x0p/p0hYxZ0glc=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "1124834e1d6dd0d2b4f394e1b9488183bf57f4e2",
+        "rev": "e3b4bdc67b3c4ab99c33fdfdf13b3024783b4443",
         "type": "github"
       },
       "original": {
@@ -354,11 +402,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797188661,
-        "narHash": "sha256-SAf3B4pmGc9syLqQRmPGvgqsCskWe927/4aQ6hqin7U=",
+        "lastModified": 1797266745,
+        "narHash": "sha256-Ov2nCrnJ7XRJJvP8MIqmqVZEfSLxpI8BRmPW6ycaZ2I=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "4a9bc912373868181d128f52607aaf5bc38c50e3",
+        "rev": "7df27ad3f526b9b56822f4d2bb75c6edf615564e",
         "type": "github"
       },
       "original": {
@@ -418,11 +466,33 @@
         ]
       },
       "locked": {
-        "lastModified": 1797128794,
-        "narHash": "sha256-amLPYDVKrfowdE02xQ+YUFSn2QRn4NUXAwZWQIaOyL4=",
+        "lastModified": 1797252359,
+        "narHash": "sha256-22TZjBtGy9roGhrz1kd/8Q8opk70P/y2jgX/uFmaJ30=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "0f13334274c6c670d300fbe7d1fef7d806e43465",
+        "rev": "d49c4bc6b6e59b49a0096e8b3c53346c9d9af18a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "ref": "master",
+        "repo": "nix-darwin",
+        "type": "github"
+      }
+    },
+    "nix-darwin_2": {
+      "inputs": {
+        "nixpkgs": [
+          "paneru",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785389976,
+        "narHash": "sha256-0tLW8Ff5yt8AH97jw4ZpFJ0OCJ122zIlgWGDmOfU/VU=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "15abb8c98f336cd8bd840d71059adebabe60bf04",
         "type": "github"
       },
       "original": {
@@ -439,11 +509,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797199512,
-        "narHash": "sha256-CDnqy7SmyAzZdzgSt9Bud0O9ISxVJtiyAtX33EpET0k=",
+        "lastModified": 1797282968,
+        "narHash": "sha256-RsXfeHvnVUZ9XQQvyZPno2/OpIA8uoZCo6k/rZ9YEd0=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "7883c429e1e74337a9c7ff6b6faf417064b4b89e",
+        "rev": "34433c435e5612dd8f1fdf1479cd8050950b4714",
         "type": "github"
       },
       "original": {
@@ -521,6 +591,21 @@
         "owner": "nix-community",
         "repo": "nixpkgs.lib",
         "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "type": "github"
+      }
+    },
+    "nixpkgs-lib_4": {
+      "locked": {
+        "lastModified": 1782614948,
+        "narHash": "sha256-ePjCwr1sNm9NYUqywL7QfK3JnlS015msC+eBu2zKlp8=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "db3f255737b94216eb71cce308e2912cf6bc2d7c",
         "type": "github"
       },
       "original": {
@@ -622,6 +707,30 @@
         "type": "github"
       }
     },
+    "paneru": {
+      "inputs": {
+        "crane": "crane_2",
+        "flake-parts": "flake-parts_4",
+        "import-tree": "import-tree_2",
+        "nix-darwin": "nix-darwin_2",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796807975,
+        "narHash": "sha256-jZracsK04tcES2p6k727NZTp1rnp3Pv+2p5cFPwZxBA=",
+        "owner": "karinushka",
+        "repo": "paneru",
+        "rev": "6e9ccda9e623e5bb775fcaae24aa6f4741a3962b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "karinushka",
+        "repo": "paneru",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "custom-pkgs": "custom-pkgs",
@@ -645,6 +754,7 @@
         "nixpkgs": "nixpkgs_5",
         "nixpkgs-stable": "nixpkgs-stable",
         "openmouse-bridge": "openmouse-bridge",
+        "paneru": "paneru",
         "x1e-nixos": "x1e-nixos"
       }
     },
