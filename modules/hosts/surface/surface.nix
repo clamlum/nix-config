@@ -19,10 +19,7 @@ let
       };
     };
 
-  # Upstream Linux 7.3+ already includes the Surface SAM node in x1e80100-microsoft-romulus.dtsi.
-  # Also drop x1e-nixos's blanket `SUBSYSTEM=="usb", ATTR{power/control}="auto"` (and stale
-  # `dwc3-qcom-legacy`) udev rules so USB HID devices like wireless mouse receivers don't
-  # autosuspend every 2 seconds instead of following systemd's hwdb allowlist.
+  # Upstream Linux 7.3+ already includes the Surface SAM node in x1e80100-microsoft-romulus.dtsi
   x1eHardwareModule =
     { config, lib, pkgs, ... }@args:
     let
@@ -31,9 +28,6 @@ let
     m
     // {
       config = m.config // {
-        services = (m.config.services or { }) // {
-          udev = builtins.removeAttrs ((m.config.services or { }).udev or { }) [ "extraRules" ];
-        };
         hardware = m.config.hardware // {
           deviceTree = m.config.hardware.deviceTree // {
             overlays = builtins.filter (
@@ -107,6 +101,7 @@ in
         nixos.surface-x1e
         nixos.surface-kernel
         nixos.surface-firmware
+        # nixos.surface-lanzaboote
 
         # Base
         generic.nix-settings
@@ -161,6 +156,7 @@ in
         "mem_sleep_default=deep"
         "fw_devlink.sync_state=timeout"
         "quiet"
+        "qcomtee.dyndbg=+p"
       ];
 
       boot.consoleLogLevel = lib.mkForce 4;
@@ -303,9 +299,12 @@ in
         # hibernation once ath12k powers down WCN7850 via pwrseq.
         ACTION=="add|change", SUBSYSTEM=="pci", KERNEL=="0004:00:00.0", ATTR{power/wakeup}="disabled"
 
-        # Leave external USB3 dwc3-qcom (a4/a6/a800000.usb) and xhci-hcd at default
-        # power/control=on: x1e80100 DT sets snps,dis_u2_susphy_quirk, so runtime
-        # suspend triggers `HS-PHY not in L2`, spurious IRQ storms, and `HC died`.
+        # Enable runtime PM across the full Qualcomm USB stack (dwc3-qcom, xhci-hcd,
+        # and QMP USB/combo PHYs) so idle USB controllers and GDSCs can power-collapse.
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="dwc3-qcom", ATTR{power/control}="auto", ATTR{power/autosuspend_delay_ms}="200"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="xhci-hcd", ATTR{power/control}="auto"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="qcom-qmp-usb-phy", ATTR{power/control}="auto"
+        ACTION=="add|change|bind", SUBSYSTEM=="platform", DRIVER=="qcom-qmp-combo-phy", ATTR{power/control}="auto"
 
         # Ensure schedutil rate_limit_us=1000 is applied if scmi-cpufreq binds after tmpfiles.
         ACTION=="add|change|bind", SUBSYSTEM=="scmi_protocol", DRIVER=="scmi-cpufreq", \
@@ -339,6 +338,27 @@ in
           "dir_mode=0755"
         ];
       };
+
+      nix.distributedBuilds = true;
+      nix.buildMachines = [
+        {
+          hostName = "192.168.2.14";
+          system = "x86_64-linux";
+          sshUser = "nixremote";
+          sshKey = "/home/${username}/.ssh/id_ed25519";
+          publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUhCSTAyaTk2VWdybmZmV3lpbkhUQVM0M0xROTYvRnd5NTFnS285TktrVXQgcm9vdEBuaXgtY2FjaGUK";
+          maxJobs = 16;
+          speedFactor = 4;
+          supportedFeatures = [
+            "nixos-test"
+            "benchmark"
+            "big-parallel"
+            "kvm"
+          ];
+        }
+      ];
+
+      nix.settings.builders-use-substitutes = true;
 
       system.stateVersion = "26.11";
 

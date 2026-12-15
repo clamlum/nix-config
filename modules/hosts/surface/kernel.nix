@@ -2,10 +2,17 @@
 let
   x1eSrc = inputs.x1e-nixos;
   hibernatePatchDir = ../../../resources/surface/hibernate-patches;
+  tpmPatchDir = ../../../resources/surface/tpm-patches;
 
   hibernatePatchNames = builtins.sort builtins.lessThan (
     builtins.filter (n: builtins.match ".*\\.patch" n != null) (
       builtins.attrNames (builtins.readDir hibernatePatchDir)
+    )
+  );
+
+  tpmPatchNames = builtins.sort builtins.lessThan (
+    builtins.filter (n: builtins.match ".*\\.patch" n != null) (
+      builtins.attrNames (builtins.readDir tpmPatchDir)
     )
   );
 
@@ -39,7 +46,11 @@ let
     ++ map (name: {
       name = builtins.replaceStrings [ ".patch" ] [ "" ] name;
       patch = hibernatePatchDir + "/${name}";
-    }) hibernatePatchNames;
+    }) hibernatePatchNames
+    ++ map (name: {
+      name = builtins.replaceStrings [ ".patch" ] [ "" ] name;
+      patch = tpmPatchDir + "/${name}";
+    }) tpmPatchNames;
 in
 {
   flake.modules.nixos.surface-kernel =
@@ -76,6 +87,8 @@ in
           SENSORS_SURFACE_TEMP = module;
           SERIAL_DEV_BUS = yes;
           SERIAL_DEV_CTRL_TTYPORT = yes;
+          QCOMTEE = module;
+          TCG_QCOM = module;
         };
       };
 
@@ -167,6 +180,8 @@ in
           emergencyAccess = true;
         };
         kernelModules = [
+          "qcomtee"
+          "tpm_qcom"
           "msm"
           "qrtr"
           "drm_exec"
@@ -276,6 +291,8 @@ in
           "surface_platform_profile"
           "surface_fan"
           "surface_temp"
+          "qcomtee"
+          "tpm_qcom"
         ];
       };
     };
