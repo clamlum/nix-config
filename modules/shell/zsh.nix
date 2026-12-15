@@ -60,8 +60,21 @@ in
         ' ${pkgs.zsh-you-should-use}/share/zsh/plugins/you-should-use/you-should-use.plugin.zsh \
           > "$out/you-should-use.plugin.zsh"
 
-        cp ${pkgs.oh-my-zsh}/share/oh-my-zsh/plugins/git/git.plugin.zsh "$out/git.plugin.zsh"
+        # Patch out git version subprocess fork in oh-my-zsh git plugin
+        ${pkgs.gawk}/bin/awk -v git_ver="${pkgs.git.version}" '
+          /^# Git version checking/ {
+            print "autoload -Uz is-at-least"
+            print "git_version=\"" git_ver "\""
+            skip = 1
+            next
+          }
+          skip && /^\} \|\| git_version=/ { skip = 0; next }
+          !skip { print }
+        ' ${pkgs.oh-my-zsh}/share/oh-my-zsh/plugins/git/git.plugin.zsh \
+          > "$out/git.plugin.zsh"
+
         cp ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh "$out/zsh-autosuggestions.zsh"
+        cp ${pkgs.zsh-defer}/share/zsh-defer/zsh-defer.plugin.zsh "$out/zsh-defer.plugin.zsh"
 
         ${pkgs.zsh}/bin/zsh -f -c '
           for f in '"$out"'/*.zsh; do
@@ -139,26 +152,41 @@ in
             bindkey '^[[1;5C' forward-word
             bindkey '^[[1;5D' backward-word
 
-            # Fast compinit (skips compaudit; rebuilds only when fpath changes or dump is missing)
+            # Deferred compinit (skips compaudit; rebuilds only when fpath changes or dump is missing)
             export ZSH_CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
             [[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
             export ZSH_COMPDUMP="$ZSH_CACHE_DIR/.zcompdump-''${HOST}-''${ZSH_VERSION}"
-            _zcomp_fpath_file="$ZSH_COMPDUMP.fpath"
 
-            autoload -Uz compinit
-            if [[ -r "$ZSH_COMPDUMP" && -r "$_zcomp_fpath_file" && "$(<"$_zcomp_fpath_file")" == "$fpath" ]]; then
-              compinit -C -d "$ZSH_COMPDUMP"
-            else
-              compinit -u -d "$ZSH_COMPDUMP"
-              print -r -- "$fpath" >| "$_zcomp_fpath_file"
-              { zcompile "$ZSH_COMPDUMP" } &!
-            fi
-            unset _zcomp_fpath_file
+            typeset -ga _deferred_compdefs=()
+            compdef() { _deferred_compdefs+=("''${(j: :)''${(@q)@}}"); }
 
-            zstyle ':completion:*' menu select
-            zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
-            zstyle ':completion:*' use-cache on
-            zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
+            _init_compinit() {
+              unfunction compdef 2>/dev/null
+              local _zcomp_fpath_file="$ZSH_COMPDUMP.fpath"
+
+              autoload -Uz compinit
+              if [[ -r "$ZSH_COMPDUMP" && -r "$_zcomp_fpath_file" && "$(<"$_zcomp_fpath_file")" == "$fpath" ]]; then
+                compinit -C -d "$ZSH_COMPDUMP"
+              else
+                compinit -u -d "$ZSH_COMPDUMP"
+                print -r -- "$fpath" >| "$_zcomp_fpath_file"
+                { zcompile "$ZSH_COMPDUMP" } &!
+              fi
+
+              zstyle ':completion:*' menu select
+              zstyle ':completion:*' matcher-list 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|=*' 'l:|=* r:|=*'
+              zstyle ':completion:*' use-cache on
+              zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
+
+              local _cd
+              for _cd in "''${_deferred_compdefs[@]}"; do
+                eval "compdef $_cd"
+              done
+              unset _deferred_compdefs
+              unfunction _init_compinit
+            }
+
+            source ${precompiledZsh}/zsh-defer.plugin.zsh
 
             # Helper required by oh-my-zsh git plugin
             function git_current_branch() {
@@ -173,9 +201,11 @@ in
             }
 
             source ${precompiledZsh}/git.plugin.zsh
-            source ${precompiledZsh}/zsh-autosuggestions.zsh
-            source ${precompiledZsh}/you-should-use.plugin.zsh
             source ${pkgs.zsh-nix-shell}/share/zsh-nix-shell/nix-shell.plugin.zsh
+
+            zsh-defer _init_compinit
+            zsh-defer source ${precompiledZsh}/zsh-autosuggestions.zsh
+            zsh-defer source ${precompiledZsh}/you-should-use.plugin.zsh
 
             alias ls="lsd --group-directories-first -A"
             alias cat="bat -p"
@@ -238,7 +268,7 @@ in
             precmd_functions+=(_prompt_newline)
           ''
           (lib.mkAfter ''
-            source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+            zsh-defer source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
           '')
         ];
       };
