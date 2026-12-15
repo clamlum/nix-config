@@ -29,6 +29,9 @@ in
         generic.zsh
         generic.git
         generic.nix-shell
+
+        # Services
+        darwin.wireguard
       ];
 
       nixpkgs.hostPlatform = "aarch64-darwin";
