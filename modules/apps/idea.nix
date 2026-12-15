@@ -3,7 +3,7 @@
   flake.overlays.idea =
     self: super:
     let
-      idea-pkg = super.jetbrains.idea;
+      idea-pkg = super.intellij-idea;
       libs = with super; [
         mesa
         libGL
