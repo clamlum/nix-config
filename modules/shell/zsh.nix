@@ -102,11 +102,11 @@ in
 
       config = {
         hmSessionVariables = null;
-        skipGlobalRC = true;
 
         env = {
           RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
           OMP_THEME = config.ompTheme;
+          NOSYSZSHRC = "1";
         };
 
         runtimePkgs = [
@@ -313,6 +313,7 @@ in
         (lib.optionalAttrs (_class == "nixos") {
           programs.zsh = {
             enableGlobalCompInit = false;
+            enableBashCompletion = false;
             promptInit = "";
           }
           // lib.optionalAttrs hasZshPackageOption {
@@ -330,6 +331,7 @@ in
         (lib.optionalAttrs (_class == "darwin") {
           programs.zsh.enable = true;
           programs.zsh.enableGlobalCompInit = false;
+          programs.zsh.enableBashCompletion = false;
           programs.zsh.promptInit = "";
           environment.systemPackages = [
             (lib.hiPrio config.wrappers.zsh.wrapper)
