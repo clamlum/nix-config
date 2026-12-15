@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 import Quickshell
 import "bar"
+import "crosshair"
 import "lock"
 
 ShellRoot {
@@ -13,5 +14,6 @@ ShellRoot {
             smartAutohide: Config.smartAutohideOutputs.includes(modelData.name)
         }
     }
+    Crosshair {}
     Lock {}
 }
