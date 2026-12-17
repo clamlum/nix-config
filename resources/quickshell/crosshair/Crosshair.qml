@@ -7,7 +7,7 @@ Scope {
     id: root
 
     property bool enabled: false
-    property list<string> outputs: ["DP-1"]
+    property list<string> outputs: ["HDMI-A-1"]
 
     // Dot appearance
     property color color: "#00ff66"

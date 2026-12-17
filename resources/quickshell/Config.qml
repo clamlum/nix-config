@@ -8,7 +8,7 @@ Singleton {
 
     property string wallpaperPath: Quickshell.env("WALLPAPER_PATH") ?? ""
 
-    property list<string> autohideOutputs: ["DP-1"]
+    property list<string> autohideOutputs: ["HDMI-A-1"]
     property list<string> smartAutohideOutputs: ["eDP-1"]
 
     function toggle() {

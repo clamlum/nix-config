@@ -102,7 +102,7 @@ in
 
         settings = {
           capture = "kms";
-          output_name = "DP-1";
+          output_name = "HDMI-A-1";
           csrf_allowed_origins = "https://192.168.2.1:47990";
         };
       };
@@ -162,6 +162,8 @@ in
       '';
 
       users.users.${username}.extraGroups = [ "input" ];
+
+      boot.kernelParams = [ "amdgpu.dcfeaturemask=0x402" ];
     };
 
   flake.nixosConfigurations.nixos = inputs.nixpkgs.lib.nixosSystem {
