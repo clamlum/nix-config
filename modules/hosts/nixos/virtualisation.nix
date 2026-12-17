@@ -22,7 +22,6 @@
       environment.systemPackages = with pkgs; [
         qemu
         dnsmasq
-        bridge-utils
         nftables
         docker-compose
       ];
