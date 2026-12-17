@@ -139,6 +139,11 @@ in
 
             # Keybindings (replaces /etc/zinputrc & oh-my-zsh key-bindings)
             bindkey -e
+            autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+            zle -N up-line-or-beginning-search
+            zle -N down-line-or-beginning-search
+            [[ -n "''${terminfo[kcuu1]}" ]] && bindkey "''${terminfo[kcuu1]}" up-line-or-beginning-search
+            [[ -n "''${terminfo[kcud1]}" ]] && bindkey "''${terminfo[kcud1]}" down-line-or-beginning-search
             [[ -n "''${terminfo[khome]}" ]] && bindkey "''${terminfo[khome]}" beginning-of-line
             [[ -n "''${terminfo[kend]}"  ]] && bindkey "''${terminfo[kend]}"  end-of-line
             [[ -n "''${terminfo[kich1]}" ]] && bindkey "''${terminfo[kich1]}" overwrite-mode
@@ -146,6 +151,10 @@ in
             [[ -n "''${terminfo[kpp]}"   ]] && bindkey "''${terminfo[kpp]}"   beginning-of-buffer-or-history
             [[ -n "''${terminfo[knp]}"   ]] && bindkey "''${terminfo[knp]}"   end-of-buffer-or-history
             [[ -n "''${terminfo[kcbt]}"  ]] && bindkey "''${terminfo[kcbt]}"  reverse-menu-complete
+            bindkey '^[[A' up-line-or-beginning-search
+            bindkey '^[OA' up-line-or-beginning-search
+            bindkey '^[[B' down-line-or-beginning-search
+            bindkey '^[OB' down-line-or-beginning-search
             bindkey '^[[H' beginning-of-line
             bindkey '^[[F' end-of-line
             bindkey '^[[3~' delete-char
