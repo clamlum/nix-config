@@ -15,15 +15,14 @@
               partitions = {
                 ESP = {
                   name = "ESP";
-                  size = "512M";
+                  size = "1G";
                   type = "EF00";
                   content = {
                     type = "filesystem";
                     format = "vfat";
                     mountpoint = "/boot";
                     mountOptions = [
-                      "fmask=0022"
-                      "dmask=0022"
+                      "umask=0077"
                     ];
                     extraArgs = [
                       "-n"
@@ -31,48 +30,56 @@
                     ];
                   };
                 };
-                root = {
-                  name = "root";
+                luks = {
+                  name = "luks";
                   size = "100%";
                   content = {
-                    type = "btrfs";
-                    extraArgs = [
-                      "-L"
-                      "nixos"
-                      "-f"
-                    ];
-                    subvolumes = {
-                      "@" = {
-                        mountpoint = "/";
-                        mountOptions = [
-                          "compress=zstd"
-                          "noatime"
-                        ];
-                      };
-                      "@home" = {
-                        mountpoint = "/home";
-                        mountOptions = [
-                          "compress=zstd"
-                          "noatime"
-                        ];
-                      };
-                      "@nix" = {
-                        mountpoint = "/nix";
-                        mountOptions = [
-                          "compress=zstd"
-                          "noatime"
-                        ];
-                      };
-                      "@log" = {
-                        mountpoint = "/var/log";
-                        mountOptions = [
-                          "compress=zstd"
-                          "noatime"
-                        ];
-                      };
-                      "@swap" = {
-                        mountpoint = "/.swapvol";
-                        swap.swapfile.size = "8G";
+                    type = "luks";
+                    name = "cryptroot";
+                    settings = {
+                      allowDiscards = true;
+                      bypassWorkqueues = true;
+                    };
+                    content = {
+                      type = "btrfs";
+                      extraArgs = [
+                        "-L"
+                        "nixos"
+                        "-f"
+                      ];
+                      subvolumes = {
+                        "@" = {
+                          mountpoint = "/";
+                          mountOptions = [
+                            "compress=zstd"
+                            "noatime"
+                          ];
+                        };
+                        "@home" = {
+                          mountpoint = "/home";
+                          mountOptions = [
+                            "compress=zstd"
+                            "noatime"
+                          ];
+                        };
+                        "@nix" = {
+                          mountpoint = "/nix";
+                          mountOptions = [
+                            "compress=zstd"
+                            "noatime"
+                          ];
+                        };
+                        "@log" = {
+                          mountpoint = "/var/log";
+                          mountOptions = [
+                            "compress=zstd"
+                            "noatime"
+                          ];
+                        };
+                        "@swap" = {
+                          mountpoint = "/.swapvol";
+                          swap.swapfile.size = "8G";
+                        };
                       };
                     };
                   };

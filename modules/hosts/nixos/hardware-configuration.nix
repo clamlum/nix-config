@@ -14,8 +14,12 @@
       boot.initrd.availableKernelModules = [
         "nvme"
         "xhci_pci"
+        "xhci_hcd"
+        "ehci_pci"
         "ahci"
         "usbhid"
+        "hid_generic"
+        "evdev"
         "usb_storage"
         "sd_mod"
       ];
@@ -24,7 +28,7 @@
       boot.extraModulePackages = [ ];
 
       fileSystems."/" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
+        device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
         options = [
           "subvol=@"
@@ -34,7 +38,7 @@
       };
 
       fileSystems."/home" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
+        device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
         options = [
           "subvol=@home"
@@ -44,7 +48,7 @@
       };
 
       fileSystems."/nix" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
+        device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
         options = [
           "subvol=@nix"
@@ -54,7 +58,7 @@
       };
 
       fileSystems."/var/log" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
+        device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
         options = [
           "subvol=@log"
@@ -63,27 +67,16 @@
         ];
       };
 
-      fileSystems."/.snapshots" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
-        fsType = "btrfs";
-        options = [
-          "subvol=@snapshots"
-          "compress=zstd"
-          "noatime"
-        ];
-      };
-
       fileSystems."/boot" = {
-        device = "/dev/disk/by-uuid/B1D3-083F";
+        device = "/dev/disk/by-label/boot";
         fsType = "vfat";
         options = [
           "fmask=0022"
           "dmask=0022"
         ];
       };
-
       fileSystems."/.swapvol" = {
-        device = "/dev/disk/by-uuid/06db8168-6866-439b-b0f6-70cda2136530";
+        device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
         options = [ "subvol=@swap" ];
       };
@@ -91,7 +84,6 @@
       swapDevices = [
         {
           device = "/.swapvol/swapfile";
-          size = 8192;
         }
       ];
 

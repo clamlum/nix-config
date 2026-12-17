@@ -5,7 +5,7 @@ let
 in
 {
   flake.modules.nixos.nixos =
-    { lib, pkgs, ... }:
+    { pkgs, ... }:
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
@@ -83,23 +83,6 @@ in
       };
 
       boot.kernelPackages = pkgs.linuxPackages_latest;
-
-      boot.initrd.availableKernelModules = lib.mkForce [
-        "nvme"
-        "xhci_pci"
-        "xhci_hcd"
-        "ahci"
-        "usbhid"
-        "sd_mod"
-        "ext4"
-        "tpm-crb"
-      ];
-
-      boot.blacklistedKernelModules = [
-        "esp4"
-        "esp6"
-        "rxrpc"
-      ];
 
       networking.firewall = {
         enable = true;
