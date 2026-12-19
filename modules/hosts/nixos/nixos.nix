@@ -69,6 +69,7 @@ in
           "compress=zstd"
           "noatime"
           "nofail"
+          "x-gvfs-show"
         ];
       };
 
@@ -79,6 +80,8 @@ in
           "noatime"
           "compress=no"
           "nofail"
+          "x-gvfs-show"
+          "x-gvfs-name=Videos"
         ];
       };
 
@@ -126,6 +129,7 @@ in
           "x-systemd.idle-timeout=600"
           "x-systemd.mount-timeout=10s"
           "nofail"
+          "x-gvfs-show"
         ];
       };
 
