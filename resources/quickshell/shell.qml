@@ -10,8 +10,8 @@ ShellRoot {
         delegate: Bar {
             required property var modelData
             screen: modelData
-            fullAutohide: Config.autohideOutputs.includes(modelData.name)
-            smartAutohide: Config.smartAutohideOutputs.includes(modelData.name)
+            fullAutohide: Config.barAutohideOutputs.includes(modelData.name)
+            smartAutohide: Config.barSmartAutohideOutputs.includes(modelData.name)
         }
     }
     Crosshair {}

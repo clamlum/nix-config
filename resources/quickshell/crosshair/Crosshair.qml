@@ -2,12 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "../"
 
 Scope {
     id: root
 
     property bool enabled: false
-    property list<string> outputs: ["HDMI-A-1"]
+    property list<string> outputs: Config.crosshairOutputs
 
     // Dot appearance
     property color color: "#00ff66"

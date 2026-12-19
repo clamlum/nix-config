@@ -1,15 +1,24 @@
 import QtQuick
 import Quickshell.Wayland
 import Quickshell.Io
+import "../"
 
 Item {
     id: root
+
+    IdleMonitor {
+        id: idleMonitor
+        enabled: lock.locked && Config.lockAutohideTimeout > 0 && Config.lockAutohideOutputs.length > 0
+        timeout: Config.lockAutohideTimeout
+        respectInhibitors: false
+    }
 
     WlSessionLock {
         id: lock
 
         surface: LockSurface {
             lockContext: LockContext
+            idle: lock.locked && idleMonitor.isIdle
         }
     }
 
