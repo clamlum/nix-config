@@ -9,11 +9,16 @@ Singleton {
 
     property var playerOrder: []
     property bool refreshPending: false
+    property string autoShiftDirection: "shift"
+    property int autoShiftAttempts: 0
 
     readonly property var playerList: (Mpris.players ? Mpris.players.values : [])
         .filter(p => p && p.dbusName !== "org.mpris.MediaPlayer2.playerctld")
 
     onPlayerListChanged: scheduleRefresh()
+    onPlayerOrderChanged: scheduleAutoShift()
+    onPlayerChanged: scheduleAutoShift()
+    onActiveChanged: scheduleAutoShift()
 
     readonly property var player: {
         const list = playerList;
@@ -69,11 +74,67 @@ Singleton {
         }
     }
 
+    function isPlayerActive(p) {
+        return !!p && p.playbackState !== MprisPlaybackState.Stopped;
+    }
+
+    function hasActiveOtherPlayer(currentBusName) {
+        for (const busName of root.playerOrder) {
+            if (busName === currentBusName)
+                continue;
+            const other = root.playerList.find(pl => pl?.dbusName === busName);
+            if (isPlayerActive(other))
+                return true;
+        }
+        return false;
+    }
+
+    function scheduleAutoShift() {
+        const current = root.player;
+        if (!current || isPlayerActive(current)) {
+            autoShiftTimer.stop();
+            root.autoShiftAttempts = 0;
+            root.autoShiftDirection = "shift";
+            return;
+        }
+        if (root.playerOrder.length <= 1 || !hasActiveOtherPlayer(current.dbusName)) {
+            autoShiftTimer.stop();
+            return;
+        }
+        autoShiftTimer.restart();
+    }
+
+    function performAutoShift() {
+        if (orderProc.running || shiftProc.running || debounce.running) {
+            autoShiftTimer.restart();
+            return;
+        }
+        const current = root.player;
+        if (!current || isPlayerActive(current)) {
+            root.autoShiftAttempts = 0;
+            root.autoShiftDirection = "shift";
+            return;
+        }
+        if (root.playerOrder.length <= 1 || root.autoShiftAttempts >= root.playerOrder.length)
+            return;
+        if (!hasActiveOtherPlayer(current.dbusName))
+            return;
+
+        root.autoShiftAttempts += 1;
+        runShift(root.autoShiftDirection);
+    }
+
     function shift() {
+        autoShiftTimer.stop();
+        root.autoShiftDirection = "shift";
+        root.autoShiftAttempts = 0;
         runShift("shift");
     }
 
     function unshift() {
+        autoShiftTimer.stop();
+        root.autoShiftDirection = "unshift";
+        root.autoShiftAttempts = 0;
         runShift("unshift");
     }
 
@@ -147,6 +208,12 @@ Singleton {
         id: debounce
         interval: 40
         onTriggered: root.refreshNow()
+    }
+
+    Timer {
+        id: autoShiftTimer
+        interval: 250
+        onTriggered: root.performAutoShift()
     }
 
     Timer {
