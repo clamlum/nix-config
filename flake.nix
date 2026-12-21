@@ -97,13 +97,25 @@
       url = "github:karinushka/paneru";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    zsh-config = {
+      url = "path:./zsh-config";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+        nix-wrapper-modules.follows = "nix-wrapper-modules";
+      };
+    };
   };
 
   outputs =
     inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } (
-      inputs.import-tree ./modules
-    );
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [
+        (inputs.import-tree ./modules)
+        inputs.zsh-config.flakeModules.default
+      ];
+    };
 
   nixConfig = {
     experimentalFeatures = [

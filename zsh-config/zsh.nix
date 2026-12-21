@@ -12,7 +12,7 @@ in
       ...
     }:
     let
-      rawOmpConfig = builtins.readFile ../../resources/shell/.theme.omp.json;
+      rawOmpConfig = builtins.readFile ./.theme.omp.json;
       baseOmpConfig = builtins.fromJSON rawOmpConfig;
       basePalette = baseOmpConfig.palettes.list.${config.ompTheme} or baseOmpConfig.palettes.list.blue;
       ompThemeContent =

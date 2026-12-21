@@ -832,7 +832,8 @@
         "nixpkgs-stable": "nixpkgs-stable",
         "openmouse-bridge": "openmouse-bridge",
         "paneru": "paneru",
-        "x1e-nixos": "x1e-nixos"
+        "x1e-nixos": "x1e-nixos",
+        "zsh-config": "zsh-config"
       }
     },
     "rust-overlay": {
@@ -959,6 +960,28 @@
         "type": "git",
         "url": "https://git.scug.io/nikkuss/x1e-nixos.git"
       }
+    },
+    "zsh-config": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nix-wrapper-modules": [
+          "nix-wrapper-modules"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./zsh-config",
+        "type": "path"
+      },
+      "original": {
+        "path": "./zsh-config",
+        "type": "path"
+      },
+      "parent": []
     }
   },
   "root": "root",
