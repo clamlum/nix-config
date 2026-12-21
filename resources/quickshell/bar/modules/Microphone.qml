@@ -1,32 +1,37 @@
 import QtQuick
-import Quickshell.Services.Pipewire
 import "../../"
+import "../../services" as Services
 
 Item {
     id: root
 
+    property string screenName: ""
+
+    readonly property var source: Services.Audio.defaultSource
+    readonly property bool muted: Services.Audio.sourceMuted
+    readonly property bool open: Services.Audio.menuOpen
+        && Services.Audio.isMenuScreen(root.screenName)
+        && Services.Audio.activeTab === "inputs"
+
+    readonly property string icon: muted ? "" : ""
+
+    readonly property color iconColor: {
+        if (open)
+            return Theme.primary
+        if (muted)
+            return Theme.inactive
+        return Theme.text
+    }
+
     implicitWidth: 16
-    implicitHeight: parent.height
-
-    property PwNode source: Pipewire.defaultAudioSource
-    property bool muted: source?.audio?.muted ?? false
-    property string icon: muted ? "" : ""
-
-    PwObjectTracker {
-        objects: [root.source]
-    }
-
-    function toggle() {
-        if (root.source?.audio)
-            root.source.audio.muted = !root.source.audio.muted
-    }
+    implicitHeight: parent ? parent.height : Theme.barHeight
 
     Text {
         id: microphone
         width: parent.width
         height: parent.height
         text: root.icon
-        color: Theme.text
+        color: root.iconColor
         font.family: Theme.font
         font.pixelSize: 28
         horizontalAlignment: Text.AlignHCenter
@@ -35,7 +40,17 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.toggle()
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton) {
+                Services.Audio.toggleMenu(root.screenName, "inputs")
+            } else {
+                Services.Audio.toggleMute(root.source)
+            }
+        }
+        onWheel: wheel => {
+            Services.Audio.adjustVolume(root.source, wheel.angleDelta.y > 0 ? 0.01 : -0.01)
+        }
     }
 }

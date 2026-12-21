@@ -1,46 +1,53 @@
 import QtQuick
-import Quickshell.Networking
 import "../../"
+import "../../services" as Services
 
 Item {
     id: root
 
+    property string screenName: ""
+
+    readonly property bool open: Services.Network.menuOpen && Services.Network.isMenuScreen(root.screenName)
+    readonly property bool connected: Services.Network.connected
+    readonly property string icon: Services.Network.barIcon
+
+    readonly property color iconColor: {
+        if (open)
+            return Theme.primary
+        if (Services.Network.connectivityBadge !== "")
+            return Theme.critical
+        if (Services.Network.wifiConnecting)
+            return Theme.secondary
+        if (!connected)
+            return Theme.inactive
+        return Theme.text
+    }
+
     implicitWidth: 20
-    implicitHeight: parent.height
-
-    property var ethernetDevice: {
-        for (const d of Networking.devices.values)
-            if (d.type === DeviceType.Wired) return d
-        return null;
-    }
-
-    property var wifiDevice: {
-        for (const d of Networking.devices.values)
-            if (d.type === DeviceType.Wifi) return d
-        return null;
-    }
-
-    property bool ethernetStatus: ethernetDevice?.connected ?? false
-    property bool wifiStatus: wifiDevice?.connected ?? false
-
-    property int wifiStrength: {
-        if (!wifiDevice) return 0;
-        const net = wifiDevice.networks.values.find(n => n.connected);
-        return net ? Math.round(net.signalStrength * 100) : 0
-    }
-
-    property string wifiStrengthIcon: wifiStrength > 75 ? "󰤨" : wifiStrength > 50 ? "󰤥" : wifiStrength > 25 ? "󰤢" : "󰤟"
-    property string icon: ethernetStatus ? "" : wifiStatus ? wifiStrengthIcon : "󰌙"
+    implicitHeight: parent ? parent.height : Theme.barHeight
 
     Text {
         id: network_status
         text: root.icon
-        color: Theme.text
+        color: root.iconColor
         font.family: Theme.font
         scale: 1.9
         width: parent.width
         height: parent.height
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton) {
+                Services.Network.toggleMenu(root.screenName)
+            } else if (mouse.button === Qt.RightButton) {
+                Services.Network.toggleWifi()
+            }
+        }
     }
 }

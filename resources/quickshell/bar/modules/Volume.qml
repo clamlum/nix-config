@@ -1,18 +1,20 @@
 import QtQuick
-import Quickshell.Services.Pipewire
 import "../../"
+import "../../services" as Services
 
 Item {
     id: root
 
-    implicitWidth: level >= 100 ? 40 : level <= 9 ? 24 : 31
-    implicitHeight: parent.height
+    property string screenName: ""
 
-    property PwNode sink: Pipewire.defaultAudioSink
-    property int level: sink?.audio ? Math.round(sink.audio.volume * 100) : 0
-    property bool muted: sink?.audio?.muted ?? false
+    readonly property var sink: Services.Audio.defaultSink
+    readonly property int level: Services.Audio.sinkLevel
+    readonly property bool muted: Services.Audio.sinkMuted
+    readonly property bool open: Services.Audio.menuOpen
+        && Services.Audio.isMenuScreen(root.screenName)
+        && Services.Audio.activeTab !== "inputs"
 
-    property string icon: {
+    readonly property string icon: {
         if (!sink || !sink.audio) return ""
         if (muted) return level < 50 ? "󰸈" : "󰖁"
         if (level >= 75) return ""
@@ -22,25 +24,19 @@ Item {
         return ""
     }
 
+    readonly property color contentColor: {
+        if (open)
+            return Theme.primary
+        if (muted)
+            return Theme.inactive
+        return Theme.text
+    }
+
     readonly property var oversizedIcons: ["󰸈", "󰖁"]
     readonly property real iconScaleCorrection: oversizedIcons.includes(icon) ? 0.8 : 1.0
 
-    PwObjectTracker {
-        objects: [root.sink]
-    }
-
-    function muteToggle() {
-        if (root.sink?.audio) {
-            root.sink.audio.muted = !root.sink.audio.muted
-        }
-    }
-
-    function volumeMod(direction) {
-        if (!root.sink?.audio) return
-        const step = 0.01
-        const delta = direction === "up" ? step : -step
-        root.sink.audio.volume = Math.max(0, root.sink.audio.volume + delta)
-    }
+    implicitWidth: level >= 100 ? 40 : level <= 9 ? 24 : 31
+    implicitHeight: parent ? parent.height : Theme.barHeight
 
     Text {
         id: iconText
@@ -50,7 +46,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 0
         text: root.icon
-        color: Theme.text
+        color: root.contentColor
         font.family: Theme.font
         scale: 2.25 * root.iconScaleCorrection
         transformOrigin: Item.Center
@@ -67,7 +63,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 1
         text: root.level
-        color: Theme.text
+        color: root.contentColor
         font {
             family: Theme.font
             pixelSize: Theme.fontSize
@@ -79,8 +75,21 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.muteToggle()
-        onWheel: wheel.angleDelta.y > 0 ? root.volumeMod("up") : root.volumeMod("down")
+        onClicked: mouse => {
+            if (mouse.button === Qt.LeftButton) {
+                if (root.open) {
+                    Services.Audio.closeMenu()
+                } else {
+                    Services.Audio.openMenu(root.screenName, "outputs")
+                }
+            } else {
+                Services.Audio.toggleMute(root.sink)
+            }
+        }
+        onWheel: wheel => {
+            Services.Audio.adjustVolume(root.sink, wheel.angleDelta.y > 0 ? 0.01 : -0.01)
+        }
     }
 }

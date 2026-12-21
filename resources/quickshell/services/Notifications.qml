@@ -405,6 +405,9 @@ Singleton {
     }
 
     function openCenter(outputName) {
+        Network.closeMenu()
+        Bluetooth.closeMenu()
+        Audio.closeMenu()
         root.centerOutput = outputName || ""
         root.centerOpen = true
         dismissAllPopups()

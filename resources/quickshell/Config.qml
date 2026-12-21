@@ -26,6 +26,11 @@ Singleton {
     // Screencast picker
     property bool screencastDefaultRemember: false
 
+    // Bar menus
+    property int audioMenuWidth: 352
+    property int networkMenuWidth: 352
+    property int bluetoothMenuWidth: 352
+
     function toggle() {
         root.barPosition = root.barPosition === "top" ? "bottom" : "top"
     }

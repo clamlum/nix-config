@@ -20,8 +20,24 @@ PanelWindow {
         ? Services.Compositor.windows.some(w => w.workspace_id === activeWorkspace.id)
         : false
 
+    readonly property bool anyMenuOpen:
+        Services.Notifications.centerOpen
+        || Services.Network.menuOpen
+        || Services.Bluetooth.menuOpen
+        || Services.Audio.menuOpen
+
     readonly property bool keepRevealed:
-        Services.Notifications.centerOpen && Services.Notifications.isCenterScreen(root.screen.name)
+        (Services.Notifications.centerOpen && Services.Notifications.isCenterScreen(root.screen.name))
+        || (Services.Network.menuOpen && Services.Network.isMenuScreen(root.screen.name))
+        || (Services.Bluetooth.menuOpen && Services.Bluetooth.isMenuScreen(root.screen.name))
+        || (Services.Audio.menuOpen && Services.Audio.isMenuScreen(root.screen.name))
+
+    function closeAllMenus() {
+        Services.Notifications.closeCenter()
+        Services.Network.closeMenu()
+        Services.Bluetooth.closeMenu()
+        Services.Audio.closeMenu()
+    }
 
     property bool autohide: fullAutohide || (smartAutohide && hasWindow)
     property bool revealed: !autohide || keepRevealed
@@ -117,6 +133,13 @@ PanelWindow {
             enabled: root.autohide
         }
 
+        // Clicking empty bar space closes any open bar menu
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.anyMenuOpen
+            onClicked: root.closeAllMenus()
+        }
+
         Item {
             id: barContent
             anchors.fill: parent
@@ -192,6 +215,7 @@ PanelWindow {
                 Item {}
                 Volume {
                     id: volumeModule
+                    screenName: root.screen.name
                     Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -205,6 +229,7 @@ PanelWindow {
 
                 Microphone {
                     id: microphoneModule
+                    screenName: root.screen.name
                     Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -217,12 +242,14 @@ PanelWindow {
 
                 Bluetooth {
                     id: bluetoothModule
+                    screenName: root.screen.name
                     Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
                 Network {
                     id: network
+                    screenName: root.screen.name
                     Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }

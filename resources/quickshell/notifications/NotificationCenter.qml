@@ -18,8 +18,8 @@ Scope {
             required property var modelData
 
             readonly property bool targeted: Services.Notifications.isCenterScreen(modelData.name)
-            readonly property int topGap: 12 + (Config.barPosition === "top" ? Theme.barHeight : 0)
-            readonly property int bottomGap: 12 + (Config.barPosition === "bottom" ? Theme.barHeight : 0)
+            readonly property int topGap: 12
+            readonly property int bottomGap: 12
 
             screen: modelData
             visible: targeted && Services.Notifications.centerOpen
@@ -28,6 +28,8 @@ Scope {
             anchors.bottom: true
             anchors.left: true
             anchors.right: true
+            margins.top: Config.barPosition === "top" ? Theme.barHeight : 0
+            margins.bottom: Config.barPosition === "bottom" ? Theme.barHeight : 0
 
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
