@@ -34,6 +34,12 @@
           right = 0;
         };
 
+        windows.wezterm = {
+          title = ".*";
+          bundle_id = "com.github.wez.wezterm";
+          width = 0.5;
+        };
+
         swipe = {
           continuous = false;
           gesture = {

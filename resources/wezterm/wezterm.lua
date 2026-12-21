@@ -15,6 +15,7 @@ local is_macos = wezterm.target_triple:find("darwin") ~= nil
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = is_macos and 14.0 or 11.0
 if is_macos then
+    config.initial_cols = 100
     config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
     config.window_frame = {
         active_titlebar_bg = "#161828",
