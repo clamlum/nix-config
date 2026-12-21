@@ -12,6 +12,10 @@ Singleton {
     property var windows: []
     property int focusedWindowId: -1
     property var focusedWindow: null
+    readonly property string focusedOutput: {
+        const ws = workspaces.find(w => w?.is_focused)
+        return ws?.output || ""
+    }
     property bool focusedWindowRefreshPending: false
 
     function parseJsonLine(line, apply) {

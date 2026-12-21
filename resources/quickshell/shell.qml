@@ -3,6 +3,8 @@ import Quickshell
 import "bar"
 import "crosshair"
 import "lock"
+import "notifications"
+import "screencast"
 
 ShellRoot {
     Variants {
@@ -16,4 +18,6 @@ ShellRoot {
     }
     Crosshair {}
     Lock {}
+    Notifications {}
+    ScreencastPicker {}
 }

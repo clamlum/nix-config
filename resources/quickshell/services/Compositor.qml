@@ -17,6 +17,7 @@ Singleton {
     readonly property var windows: backend ? backend.windows : []
     readonly property var focusedWindow: backend ? backend.focusedWindow : null
     readonly property int focusedWindowId: backend ? backend.focusedWindowId : -1
+    readonly property string focusedOutput: backend ? (backend.focusedOutput || "") : ""
 
     function focusWorkspace(idx) {
         if (backend)
