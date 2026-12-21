@@ -5,6 +5,7 @@ import Quickshell
 Item {
     id: root
     property var lockContext
+    property bool showNotifications: false
     property string wallpaperPath: Quickshell.env("WALLPAPER_PATH") ?? ""
 
     Image {
@@ -57,6 +58,15 @@ Item {
             id: media
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: passwordField.bottom
+            anchors.topMargin: lockGroup.spacing
+        }
+
+        Loader {
+            id: notifications
+            active: root.showNotifications
+            source: "LockNotifications.qml"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: media.visible ? media.bottom : passwordField.bottom
             anchors.topMargin: lockGroup.spacing
         }
     }

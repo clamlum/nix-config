@@ -50,7 +50,6 @@ in
         nixos.qt
         nixos.libinput
         nixos.icons
-        nixos.mako
       ];
 
       home-manager.users.${username}.home.file.".config/mango/device.conf".source =

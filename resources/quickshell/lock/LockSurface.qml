@@ -15,6 +15,7 @@ WlSessionLockSurface {
     LockContent {
         anchors.fill: parent
         lockContext: root.lockContext
+        showNotifications: true
     }
 
     Rectangle {

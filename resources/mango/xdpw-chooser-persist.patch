@@ -1,0 +1,580 @@
+--- a/include/screencast_common.h	1970-01-01 12:00:01.000000000 +1200
++++ b/include/screencast_common.h	2026-12-20 01:32:58.602647996 +1300
+@@ -45,6 +45,7 @@
+   XDPW_CHOOSER_NONE,
+   XDPW_CHOOSER_SIMPLE,
+   XDPW_CHOOSER_DMENU,
++  XDPW_CHOOSER_JSON,
+ };
+ 
+ struct xdpw_chooser {
+@@ -153,6 +154,9 @@
+ struct xdpw_screencast_restore_data {
+ 	uint32_t version;
+ 	const char *output_name;
++	const char *toplevel_identifier;
++	const char *toplevel_app_id;
++	const char *toplevel_title;
+ };
+ 
+ struct xdpw_format_modifier_pair {
+--- a/include/wlr_screencast.h	1970-01-01 12:00:01.000000000 +1200
++++ b/include/wlr_screencast.h	2026-12-20 01:32:58.619648341 +1300
+@@ -20,9 +20,12 @@
+ 
+ struct xdpw_wlr_output *xdpw_wlr_output_find_by_name(struct wl_list *output_list, const char *name);
+ 
+-bool xdpw_wlr_target_chooser(struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target, uint32_t type_mask);
++bool xdpw_wlr_target_chooser(struct xdpw_screencast_context *ctx,
++		struct xdpw_screencast_target *target, uint32_t type_mask,
++		const char *app_id, uint32_t requested_persist_mode,
++		uint32_t *out_persist_mode, bool *out_persist_set);
+ bool xdpw_wlr_target_from_data(struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target,
+-		struct xdpw_screencast_restore_data *data);
++		struct xdpw_screencast_restore_data *data, uint32_t type_mask);
+ 
+ void xdpw_wlr_frame_capture(struct xdpw_screencast_instance *cast);
+ void xdpw_wlr_frame_cancel(struct xdpw_screencast_instance *cast);
+--- a/src/screencast/chooser.c	1970-01-01 12:00:01.000000000 +1200
++++ b/src/screencast/chooser.c	2026-12-20 01:32:58.649648950 +1300
+@@ -1,3 +1,6 @@
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
+ #include <sys/wait.h>
+ #include <unistd.h>
+ 
+@@ -15,7 +18,113 @@
+ 	return NULL;
+ }
+ 
+-static pid_t spawn_chooser(const char *cmd, FILE **chooser_in_ptr, FILE **chooser_out_ptr) {
++static void write_json_str(FILE *f, const char *s) {
++	fputc('"', f);
++	if (s) {
++		for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
++			switch (*p) {
++			case '"':
++				fputs("\\\"", f);
++				break;
++			case '\\':
++				fputs("\\\\", f);
++				break;
++			case '\b':
++				fputs("\\b", f);
++				break;
++			case '\f':
++				fputs("\\f", f);
++				break;
++			case '\n':
++				fputs("\\n", f);
++				break;
++			case '\r':
++				fputs("\\r", f);
++				break;
++			case '\t':
++				fputs("\\t", f);
++				break;
++			default:
++				if (*p < 0x20) {
++					fprintf(f, "\\u%04x", *p);
++				} else {
++					fputc(*p, f);
++				}
++				break;
++			}
++		}
++	}
++	fputc('"', f);
++}
++
++static void write_chooser_json(FILE *f, struct xdpw_screencast_context *ctx,
++		uint32_t type_mask, const char *app_id, uint32_t requested_persist_mode) {
++	fputs("{\"app_id\":", f);
++	write_json_str(f, app_id);
++	fprintf(f, ",\"persist_mode\":%u,\"source_types\":%u,\"outputs\":[",
++		requested_persist_mode, type_mask);
++
++	bool first = true;
++	if (type_mask & MONITOR) {
++		struct xdpw_wlr_output *out;
++		wl_list_for_each(out, &ctx->output_list, link) {
++			if (!first) {
++				fputc(',', f);
++			}
++			first = false;
++			fputs("{\"name\":", f);
++			write_json_str(f, out->name);
++			fputs(",\"description\":", f);
++			write_json_str(f, out->description);
++			fprintf(f, ",\"width\":%d,\"height\":%d,\"x\":%d,\"y\":%d,\"framerate\":%d}",
++				out->width, out->height, out->x, out->y, (int)(out->framerate + 0.5f));
++		}
++	}
++
++	fputs("],\"toplevels\":[", f);
++	first = true;
++	if (type_mask & WINDOW) {
++		struct xdpw_toplevel *toplevel;
++		wl_list_for_each(toplevel, &ctx->toplevels, link) {
++			if (!first) {
++				fputc(',', f);
++			}
++			first = false;
++			fputs("{\"identifier\":", f);
++			write_json_str(f, toplevel->identifier);
++			fputs(",\"app_id\":", f);
++			write_json_str(f, toplevel->app_id);
++			fputs(",\"title\":", f);
++			write_json_str(f, toplevel->title);
++			fputc('}', f);
++		}
++	}
++
++	fputs("]}\n", f);
++}
++
++static bool parse_persist_line(const char *line, uint32_t *out_persist_mode) {
++	if (!line || strncmp(line, "persist=", 8) != 0) {
++		return false;
++	}
++	const char *val = line + 8;
++	if (strcmp(val, "0") == 0 || strcmp(val, "none") == 0) {
++		*out_persist_mode = PERSIST_NONE;
++		return true;
++	}
++	if (strcmp(val, "1") == 0 || strcmp(val, "transient") == 0) {
++		*out_persist_mode = PERSIST_TRANSIENT;
++		return true;
++	}
++	if (strcmp(val, "2") == 0 || strcmp(val, "permanent") == 0) {
++		*out_persist_mode = PERSIST_PERMANENT;
++		return true;
++	}
++	return false;
++}
++
++static pid_t spawn_chooser(const char *cmd, FILE **chooser_in_ptr, FILE **chooser_out_ptr,
++		const char *app_id, uint32_t requested_persist_mode, uint32_t type_mask) {
+ 	int chooser_in[2]; // p -> c
+ 	int chooser_out[2]; // c -> p
+ 
+@@ -47,6 +156,13 @@
+ 		close(chooser_in[0]);
+ 		close(chooser_out[1]);
+ 
++		char buf[16];
++		setenv("XDPW_APP_ID", app_id ? app_id : "", 1);
++		snprintf(buf, sizeof(buf), "%u", requested_persist_mode);
++		setenv("XDPW_PERSIST_MODE_REQUESTED", buf, 1);
++		snprintf(buf, sizeof(buf), "%u", type_mask);
++		setenv("XDPW_SOURCE_TYPES", buf, 1);
++
+ 		execl("/bin/sh", "/bin/sh", "-c", cmd, NULL);
+ 
+ 		perror("execl");
+@@ -99,6 +215,7 @@
+ 		if (!feof(f)) {
+ 			perror("getline failed");
+ 		}
++		free(name);
+ 		return NULL;
+ 	}
+ 
+@@ -129,11 +246,13 @@
+ 
+ static bool wlr_chooser(const struct xdpw_chooser *chooser,
+ 		struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target,
+-		uint32_t type_mask) {
++		uint32_t type_mask, const char *app_id, uint32_t requested_persist_mode,
++		uint32_t *out_persist_mode, bool *out_persist_set) {
+ 	logprint(DEBUG, "wlroots: chooser called");
+ 
+ 	FILE *chooser_in = NULL, *chooser_out = NULL;
+-	pid_t pid = spawn_chooser(chooser->cmd, &chooser_in, &chooser_out);
++	pid_t pid = spawn_chooser(chooser->cmd, &chooser_in, &chooser_out,
++		app_id, requested_persist_mode, type_mask);
+ 	if (pid < 0) {
+ 		logprint(ERROR, "Failed to fork chooser");
+ 		return false;
+@@ -159,6 +278,10 @@
+ 		}
+ 		fclose(chooser_in);
+ 		break;
++	case XDPW_CHOOSER_JSON:
++		write_chooser_json(chooser_in, ctx, type_mask, app_id, requested_persist_mode);
++		fclose(chooser_in);
++		break;
+ 	default:
+ 		fclose(chooser_in);
+ 	}
+@@ -169,42 +292,58 @@
+ 	}
+ 
+ 	char *selected_label = read_chooser_out(chooser_out);
++	char *persist_line = selected_label != NULL ? read_chooser_out(chooser_out) : NULL;
+ 	fclose(chooser_out);
+ 	if (selected_label == NULL) {
+ 		return true;
+ 	}
+ 
++	if (persist_line != NULL) {
++		uint32_t parsed_persist = PERSIST_NONE;
++		if (parse_persist_line(persist_line, &parsed_persist)) {
++			logprint(DEBUG, "wlroots: chooser persist_mode: %u", parsed_persist);
++			if (out_persist_mode) {
++				*out_persist_mode = parsed_persist;
++			}
++			if (out_persist_set) {
++				*out_persist_set = true;
++			}
++		}
++		free(persist_line);
++	}
++
+ 	logprint(TRACE, "wlroots: chooser %s selects %s", chooser->cmd, selected_label);
+ 
+ 	bool found = false;
+-	struct xdpw_wlr_output *out;
+-	wl_list_for_each(out, &ctx->output_list, link) {
+-		char *label = get_output_label(out, chooser->type);
+-		found = strcmp(selected_label, label) == 0;
+-		free(label);
+-		if (!found && chooser->type == XDPW_CHOOSER_SIMPLE) {
+-			// Compatibility with xdg-desktop-portal-wlr < v0.8.0
+-			found = strcmp(selected_label, out->name) == 0;
+-		}
+-		if (found) {
+-			target->type = MONITOR;
+-			target->output = out;
+-			break;
++	if (type_mask & MONITOR) {
++		struct xdpw_wlr_output *out;
++		wl_list_for_each(out, &ctx->output_list, link) {
++			char *label = get_output_label(out, chooser->type);
++			found = strcmp(selected_label, label) == 0;
++			free(label);
++			if (!found && chooser->type == XDPW_CHOOSER_SIMPLE) {
++				// Compatibility with xdg-desktop-portal-wlr < v0.8.0
++				found = strcmp(selected_label, out->name) == 0;
++			}
++			if (found) {
++				target->type = MONITOR;
++				target->output = out;
++				break;
++			}
+ 		}
+ 	}
+ 
+-	struct xdpw_toplevel *toplevel;
+-	wl_list_for_each(toplevel, &ctx->toplevels, link) {
+-		if (found) {
+-			break;
+-		}
+-		char *label = get_toplevel_label(toplevel, chooser->type);
+-		found = strcmp(selected_label, label) == 0;
+-		free(label);
+-		if (found) {
+-			target->type = WINDOW;
+-			target->toplevel = toplevel;
+-			break;
++	if (!found && (type_mask & WINDOW)) {
++		struct xdpw_toplevel *toplevel;
++		wl_list_for_each(toplevel, &ctx->toplevels, link) {
++			char *label = get_toplevel_label(toplevel, chooser->type);
++			found = strcmp(selected_label, label) == 0;
++			free(label);
++			if (found) {
++				target->type = WINDOW;
++				target->toplevel = toplevel;
++				break;
++			}
+ 		}
+ 	}
+ 
+@@ -217,7 +356,10 @@
+ 	return true;
+ }
+ 
+-static bool wlr_chooser_default(struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target, uint32_t type_mask) {
++static bool wlr_chooser_default(struct xdpw_screencast_context *ctx,
++		struct xdpw_screencast_target *target, uint32_t type_mask,
++		const char *app_id, uint32_t requested_persist_mode,
++		uint32_t *out_persist_mode, bool *out_persist_set) {
+ 	logprint(DEBUG, "wlroots: chooser called");
+ 
+ 	const struct xdpw_chooser default_chooser[] = {
+@@ -237,7 +379,8 @@
+ 		if (chooser->type == XDPW_CHOOSER_SIMPLE && type_mask != MONITOR) {
+ 			continue;
+ 		}
+-		ret = wlr_chooser(chooser, ctx, target, type_mask);
++		ret = wlr_chooser(chooser, ctx, target, type_mask, app_id,
++			requested_persist_mode, out_persist_mode, out_persist_set);
+ 		if (!ret) {
+ 			logprint(DEBUG, "wlroots: chooser %s failed. Trying next one.",
+ 					default_chooser[i].cmd);
+@@ -248,10 +391,14 @@
+ 	return false;
+ }
+ 
+-bool xdpw_wlr_target_chooser(struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target, uint32_t type_mask) {
++bool xdpw_wlr_target_chooser(struct xdpw_screencast_context *ctx,
++		struct xdpw_screencast_target *target, uint32_t type_mask,
++		const char *app_id, uint32_t requested_persist_mode,
++		uint32_t *out_persist_mode, bool *out_persist_set) {
+ 	switch (ctx->state->config->screencast_conf.chooser_type) {
+ 	case XDPW_CHOOSER_DEFAULT:
+-		return wlr_chooser_default(ctx, target, type_mask);
++		return wlr_chooser_default(ctx, target, type_mask, app_id,
++			requested_persist_mode, out_persist_mode, out_persist_set);
+ 	case XDPW_CHOOSER_NONE:
+ 		target->type = MONITOR;
+ 		if (ctx->state->config->screencast_conf.output_name) {
+@@ -261,7 +408,8 @@
+ 		}
+ 		return target->output != NULL;
+ 	case XDPW_CHOOSER_DMENU:
+-	case XDPW_CHOOSER_SIMPLE:;
++	case XDPW_CHOOSER_SIMPLE:
++	case XDPW_CHOOSER_JSON:;
+ 		if (!ctx->state->config->screencast_conf.chooser_cmd) {
+ 			logprint(ERROR, "wlroots: no chooser given");
+ 			goto end;
+@@ -271,7 +419,8 @@
+ 			ctx->state->config->screencast_conf.chooser_cmd
+ 		};
+ 		logprint(DEBUG, "wlroots: chooser %s (%d)", chooser.cmd, chooser.type);
+-		bool ret = wlr_chooser(&chooser, ctx, target, type_mask);
++		bool ret = wlr_chooser(&chooser, ctx, target, type_mask, app_id,
++			requested_persist_mode, out_persist_mode, out_persist_set);
+ 		if (!ret) {
+ 			logprint(ERROR, "wlroots: chooser %s failed", chooser.cmd);
+ 			goto end;
+--- a/src/screencast/screencast.c	1970-01-01 12:00:01.000000000 +1200
++++ b/src/screencast/screencast.c	2026-12-20 01:32:58.660649174 +1300
+@@ -129,7 +129,8 @@
+ 	free(cast);
+ }
+ 
+-bool setup_target(struct xdpw_screencast_context *ctx, struct xdpw_session *sess, struct xdpw_screencast_restore_data *data, uint32_t type_mask) {
++bool setup_target(struct xdpw_screencast_context *ctx, struct xdpw_session *sess,
++		struct xdpw_screencast_restore_data *data, uint32_t type_mask, const char *app_id) {
+ 	bool target_initialized = false;
+ 
+ 	type_mask &= ctx->state->screencast_source_types;
+@@ -160,25 +161,31 @@
+ 	}
+ 	target->with_cursor = sess->screencast_data.cursor_mode == EMBEDDED;
+ 	if (data) {
+-		target_initialized = xdpw_wlr_target_from_data(ctx, target, data);
++		target_initialized = xdpw_wlr_target_from_data(ctx, target, data, type_mask);
+ 	}
+ 	if (!target_initialized) {
+-		target_initialized = xdpw_wlr_target_chooser(ctx, target, type_mask);
+-		//TODO: Chooser option to confirm the persist mode
+-		const char *env_persist_str = getenv("XDPW_PERSIST_MODE");
+-		if (env_persist_str) {
+-			if (strcmp(env_persist_str, "transient") == 0) {
+-				sess->screencast_data.persist_mode = sess->screencast_data.persist_mode > PERSIST_TRANSIENT
+-					? PERSIST_TRANSIENT : sess->screencast_data.persist_mode;
+-			} else if (strcmp(env_persist_str, "permanent") == 0) {
+-				sess->screencast_data.persist_mode = sess->screencast_data.persist_mode > PERSIST_PERMANENT
+-					? PERSIST_PERMANENT : sess->screencast_data.persist_mode;
++		uint32_t chooser_persist_mode = PERSIST_NONE;
++		bool chooser_persist_set = false;
++		target_initialized = xdpw_wlr_target_chooser(ctx, target, type_mask, app_id,
++			sess->screencast_data.persist_mode, &chooser_persist_mode, &chooser_persist_set);
++		if (chooser_persist_set) {
++			sess->screencast_data.persist_mode = sess->screencast_data.persist_mode > chooser_persist_mode
++				? chooser_persist_mode : sess->screencast_data.persist_mode;
++		} else {
++			const char *env_persist_str = getenv("XDPW_PERSIST_MODE");
++			if (env_persist_str) {
++				if (strcmp(env_persist_str, "transient") == 0) {
++					sess->screencast_data.persist_mode = sess->screencast_data.persist_mode > PERSIST_TRANSIENT
++						? PERSIST_TRANSIENT : sess->screencast_data.persist_mode;
++				} else if (strcmp(env_persist_str, "permanent") == 0) {
++					sess->screencast_data.persist_mode = sess->screencast_data.persist_mode > PERSIST_PERMANENT
++						? PERSIST_PERMANENT : sess->screencast_data.persist_mode;
++				} else {
++					sess->screencast_data.persist_mode = PERSIST_NONE;
++				}
+ 			} else {
+ 				sess->screencast_data.persist_mode = PERSIST_NONE;
+ 			}
+-
+-		} else {
+-			sess->screencast_data.persist_mode = PERSIST_NONE;
+ 		}
+ 	}
+ 	if (!target_initialized) {
+@@ -439,6 +446,15 @@
+ 					if (strcmp(rdKey, "output_name") == 0) {
+ 						sd_bus_message_read(msg, "v", "s", &restore_data.output_name);
+ 						logprint(INFO, "dbus: option restore_data.output_name: %s", restore_data.output_name);
++					} else if (strcmp(rdKey, "toplevel_identifier") == 0) {
++						sd_bus_message_read(msg, "v", "s", &restore_data.toplevel_identifier);
++						logprint(INFO, "dbus: option restore_data.toplevel_identifier: %s", restore_data.toplevel_identifier);
++					} else if (strcmp(rdKey, "toplevel_app_id") == 0) {
++						sd_bus_message_read(msg, "v", "s", &restore_data.toplevel_app_id);
++						logprint(INFO, "dbus: option restore_data.toplevel_app_id: %s", restore_data.toplevel_app_id);
++					} else if (strcmp(rdKey, "toplevel_title") == 0) {
++						sd_bus_message_read(msg, "v", "s", &restore_data.toplevel_title);
++						logprint(INFO, "dbus: option restore_data.toplevel_title: %s", restore_data.toplevel_title);
+ 					} else {
+ 						logprint(WARN, "dbus: unknown option %s", rdKey);
+ 						sd_bus_message_skip(msg, "v");
+@@ -492,7 +508,7 @@
+ 		return ret;
+ 	}
+ 
+-	bool selection_canceled = !setup_target(ctx, sess, restore_data.version > 0 ? &restore_data : NULL, type_mask);
++	bool selection_canceled = !setup_target(ctx, sess, restore_data.version > 0 ? &restore_data : NULL, type_mask, app_id);
+ 
+ 	ret = sd_bus_message_new_method_return(msg, &reply);
+ 	if (ret < 0) {
+@@ -705,15 +721,29 @@
+ 	if (ret < 0) {
+ 		return ret;
+ 	}
+-	if (sess->screencast_data.persist_mode != PERSIST_NONE && cast->target->output) {
+-		struct xdpw_screencast_restore_data restore_data;
+-		restore_data.output_name = cast->target->output->name;
+-		ret = sd_bus_message_append(reply, "{sv}",
+-			"restore_data", "(suv)",
+-			"wlroots", XDP_CAST_DATA_VER,
+-			"a{sv}", 1, "output_name", "s", restore_data.output_name);
+-		if (ret < 0) {
+-			return ret;
++	if (sess->screencast_data.persist_mode != PERSIST_NONE) {
++		if (cast->target->type == MONITOR && cast->target->output) {
++			ret = sd_bus_message_append(reply, "{sv}",
++				"restore_data", "(suv)",
++				"wlroots", XDP_CAST_DATA_VER,
++				"a{sv}", 1, "output_name", "s", cast->target->output->name);
++			if (ret < 0) {
++				return ret;
++			}
++		} else if (cast->target->type == WINDOW && cast->target->toplevel) {
++			const char *id = cast->target->toplevel->identifier ? cast->target->toplevel->identifier : "";
++			const char *tl_app_id = cast->target->toplevel->app_id ? cast->target->toplevel->app_id : "";
++			const char *title = cast->target->toplevel->title ? cast->target->toplevel->title : "";
++			ret = sd_bus_message_append(reply, "{sv}",
++				"restore_data", "(suv)",
++				"wlroots", XDP_CAST_DATA_VER,
++				"a{sv}", 3,
++				"toplevel_identifier", "s", id,
++				"toplevel_app_id", "s", tl_app_id,
++				"toplevel_title", "s", title);
++			if (ret < 0) {
++				return ret;
++			}
+ 		}
+ 	}
+ 
+--- a/src/screencast/screencast_common.c	1970-01-01 12:00:01.000000000 +1200
++++ b/src/screencast/screencast_common.c	2026-12-20 01:32:58.628648524 +1300
+@@ -412,6 +412,8 @@
+ 		return XDPW_CHOOSER_SIMPLE;
+ 	} else if (strcmp(chooser_type, "dmenu") == 0) {
+ 		return XDPW_CHOOSER_DMENU;
++	} else if (strcmp(chooser_type, "json") == 0) {
++		return XDPW_CHOOSER_JSON;
+ 	}
+ 	fprintf(stderr, "Could not understand chooser type %s\n", chooser_type);
+ 	exit(1);
+@@ -427,6 +429,8 @@
+ 		return "simple";
+ 	case XDPW_CHOOSER_DMENU:
+ 		return "dmenu";
++	case XDPW_CHOOSER_JSON:
++		return "json";
+ 	}
+ 	fprintf(stderr, "Could not find chooser type %d\n", chooser_type);
+ 	abort();
+--- a/src/screencast/wlr_screencast.c	1970-01-01 12:00:01.000000000 +1200
++++ b/src/screencast/wlr_screencast.c	2026-12-20 01:32:58.637648707 +1300
+@@ -161,9 +161,12 @@
+ };
+ 
+ struct xdpw_wlr_output *xdpw_wlr_output_find_by_name(struct wl_list *output_list, const char *name) {
++	if (!name) {
++		return NULL;
++	}
+ 	struct xdpw_wlr_output *output, *tmp;
+ 	wl_list_for_each_safe(output, tmp, output_list, link) {
+-		if (strcmp(output->name, name) == 0) {
++		if (output->name && strcmp(output->name, name) == 0) {
+ 			return output;
+ 		}
+ 	}
+@@ -182,16 +185,60 @@
+ }
+ 
+ bool xdpw_wlr_target_from_data(struct xdpw_screencast_context *ctx, struct xdpw_screencast_target *target,
+-		struct xdpw_screencast_restore_data *data) {
+-	struct xdpw_wlr_output *out = NULL;
+-	out = xdpw_wlr_output_find_by_name(&ctx->output_list, data->output_name);
++		struct xdpw_screencast_restore_data *data, uint32_t type_mask) {
++	if (data->output_name && data->output_name[0] != '\0' && (type_mask & MONITOR)) {
++		struct xdpw_wlr_output *out = xdpw_wlr_output_find_by_name(&ctx->output_list, data->output_name);
++		if (!out) {
++			return false;
++		}
++		target->type = MONITOR;
++		target->output = out;
++		return true;
++	}
++
++	if ((type_mask & WINDOW) && ((data->toplevel_identifier && data->toplevel_identifier[0] != '\0') ||
++			(data->toplevel_app_id && data->toplevel_app_id[0] != '\0'))) {
++		struct xdpw_toplevel *toplevel;
++		if (data->toplevel_identifier && data->toplevel_identifier[0] != '\0') {
++			wl_list_for_each(toplevel, &ctx->toplevels, link) {
++				if (toplevel->identifier && strcmp(toplevel->identifier, data->toplevel_identifier) == 0) {
++					target->type = WINDOW;
++					target->toplevel = toplevel;
++					return true;
++				}
++			}
++		}
++
++		if (data->toplevel_app_id && data->toplevel_app_id[0] != '\0') {
++			if (data->toplevel_title && data->toplevel_title[0] != '\0') {
++				wl_list_for_each(toplevel, &ctx->toplevels, link) {
++					if (toplevel->app_id && toplevel->title &&
++							strcmp(toplevel->app_id, data->toplevel_app_id) == 0 &&
++							strcmp(toplevel->title, data->toplevel_title) == 0) {
++						target->type = WINDOW;
++						target->toplevel = toplevel;
++						return true;
++					}
++				}
++			}
+ 
+-	if (!out) {
+-		return false;
++			struct xdpw_toplevel *unique_match = NULL;
++			int match_count = 0;
++			wl_list_for_each(toplevel, &ctx->toplevels, link) {
++				if (toplevel->app_id && strcmp(toplevel->app_id, data->toplevel_app_id) == 0) {
++					unique_match = toplevel;
++					match_count++;
++				}
++			}
++			if (match_count == 1 && unique_match) {
++				target->type = WINDOW;
++				target->toplevel = unique_match;
++				return true;
++			}
++		}
+ 	}
+-	target->type = MONITOR;
+-	target->output = out;
+-	return true;
++
++	return false;
+ }
+ 
+ static void wlr_remove_output(struct xdpw_wlr_output *out) {

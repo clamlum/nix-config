@@ -9,5 +9,6 @@ InputField 1.0 InputField.qml
 Clock 1.0 Clock.qml
 LockBattery 1.0 LockBattery.qml
 LockMedia 1.0 LockMedia.qml
+LockNotifications 1.0 LockNotifications.qml
 
 MediaButton 1.0 MediaButton.qml

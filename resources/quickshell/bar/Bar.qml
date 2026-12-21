@@ -20,13 +20,26 @@ PanelWindow {
         ? Services.Compositor.windows.some(w => w.workspace_id === activeWorkspace.id)
         : false
 
+    readonly property bool keepRevealed:
+        Services.Notifications.centerOpen && Services.Notifications.isCenterScreen(root.screen.name)
+
     property bool autohide: fullAutohide || (smartAutohide && hasWindow)
-    property bool revealed: !autohide
+    property bool revealed: !autohide || keepRevealed
 
     onAutohideChanged: {
         showTimer.stop()
         hideTimer.stop()
-        revealed = !autohide
+        revealed = !autohide || keepRevealed
+    }
+
+    onKeepRevealedChanged: {
+        if (keepRevealed) {
+            showTimer.stop()
+            hideTimer.stop()
+            revealed = true
+        } else if (autohide && !pointerActive) {
+            hideTimer.restart()
+        }
     }
 
     property bool pointerActive: edgeHover.hovered || contentHover.hovered
@@ -39,7 +52,7 @@ PanelWindow {
             }
         } else {
             showTimer.stop()
-            if (autohide) {
+            if (autohide && !keepRevealed) {
                 hideTimer.restart()
             }
         }
@@ -233,6 +246,19 @@ PanelWindow {
                     visible: batteryModule.available
                 }
 
+                BarNotifications {
+                    id: notificationsModule
+                    screenName: root.screen.name
+                    Layout.preferredWidth: implicitWidth
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 20
+                    color: Theme.muted
+                }
+
                 TimeDisplay {
                     id: timeDisplay
                     Layout.fillWidth: false
@@ -253,6 +279,6 @@ PanelWindow {
     Timer {
         id: hideTimer
         interval: 350
-        onTriggered: if (root.autohide && !root.pointerActive) root.revealed = false
+        onTriggered: if (root.autohide && !root.pointerActive && !root.keepRevealed) root.revealed = false
     }
 }

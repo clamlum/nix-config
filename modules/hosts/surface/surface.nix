@@ -137,7 +137,6 @@ in
         nixos.qt
         nixos.libinput
         nixos.icons
-        nixos.mako
         nixos.wireguard
       ];
 

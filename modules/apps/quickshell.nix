@@ -30,6 +30,7 @@ in
         quickshell-wrapped
         pkgs.jq
         pkgs.inotify-tools
+        pkgs.libnotify
       ];
 
       home.file.".config/quickshell" = {

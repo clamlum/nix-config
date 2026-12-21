@@ -14,6 +14,18 @@ Singleton {
     property real lockAutohideTimeout: 10
     property list<string> crosshairOutputs: ["HDMI-A-1"]
 
+    // Notifications
+    property string notificationAnchor: "top-left"
+    property list<string> notificationOutputs: []
+    property int notificationWidth: 320
+    property int notificationMaxPopups: 5
+    property int notificationMaxHistory: 50
+    property int notificationDefaultTimeout: 5000
+    property bool notificationIgnoreAppTimeout: true
+
+    // Screencast picker
+    property bool screencastDefaultRemember: false
+
     function toggle() {
         root.barPosition = root.barPosition === "top" ? "bottom" : "top"
     }

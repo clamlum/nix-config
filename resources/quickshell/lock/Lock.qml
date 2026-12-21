@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Wayland
 import Quickshell.Io
 import "../"
+import "../services" as Services
 
 Item {
     id: root
@@ -15,6 +16,13 @@ Item {
 
     WlSessionLock {
         id: lock
+
+        onLockedChanged: {
+            if (locked) {
+                Services.Notifications.closeCenter()
+                Services.Screencast.cancel()
+            }
+        }
 
         surface: LockSurface {
             lockContext: LockContext

@@ -2,6 +2,7 @@ module bar
 
 BarBattery 1.0 BarBattery.qml
 BarMedia 1.0 BarMedia.qml
+BarNotifications 1.0 BarNotifications.qml
 Bluetooth 1.0 Bluetooth.qml
 Microphone 1.0 Microphone.qml
 Network 1.0 Network.qml
