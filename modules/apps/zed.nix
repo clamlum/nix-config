@@ -1,4 +1,146 @@
+{ config, ... }:
+let
+  inherit (config.flake.meta) username;
+
+  colorHighlightLanguages = [
+    # Upstream color-highlight languages
+    "HTML"
+    "JSON"
+    "JSONC"
+    "JSON5"
+    "Tera"
+    "Tera (HTML)"
+    "Tera (CSS)"
+    "Tera (JSON)"
+    "Tera (YAML)"
+    "Tera (TOML)"
+    "ERB"
+    "JavaScript"
+    "TypeScript"
+    "CSS"
+    "JSX"
+    "TSX"
+    "Vue.js"
+    "YAML"
+    "TOML"
+    "XML"
+    "Rust"
+    "Ruby"
+    "Python"
+    "Go"
+    # Additional languages
+    "Nix"
+    "QML"
+    "ini"
+    "INI"
+    "SCSS"
+    "Sass"
+    "Less"
+    "Markdown"
+    "Plain Text"
+    "Shell Script"
+    "Bash"
+    "C"
+    "C++"
+    "Lua"
+    "KDL"
+    "Hyprlang"
+    "Dockerfile"
+    "Swift"
+    "Kotlin"
+    "Java"
+    "Zig"
+  ];
+
+  mkColorHighlightExtension =
+    pkgs:
+    let
+      upstream = pkgs.fetchurl {
+        name = "color-highlight-0.2.2.tar.gz";
+        url = "https://api.zed.dev/extensions/color-highlight/0.2.2/download";
+        hash = "sha256-X5aWcVp5L86Osjrq58pWM8FjXOtZ0/j/76tOiQJvsl8=";
+      };
+      manifest = pkgs.writeText "extension.toml" ''
+        id = "color-highlight"
+        name = "Color Highlight"
+        version = "0.2.2"
+        schema_version = 1
+        description = "Highlight colors in your editor based on color-lsp."
+        repository = "https://github.com/huacnlee/color-lsp/tree/main/zed-color-highlight"
+        authors = ["Jason Lee <huacnlee@gmail.com>"]
+        themes = []
+        icon_themes = []
+        languages = []
+        capabilities = []
+
+        [lib]
+        kind = "Rust"
+        version = "0.7.0"
+
+        [grammars]
+
+        [language_servers.color-lsp]
+        languages = ${builtins.toJSON colorHighlightLanguages}
+        code_action_kinds = []
+
+        [language_servers.color-lsp.language_ids]
+
+        [context_servers]
+
+        [agent_servers]
+
+        [slash_commands]
+      '';
+    in
+    pkgs.runCommand "zed-color-highlight-local" { } ''
+      mkdir -p "$out"
+      tar -xzf "${upstream}" -C "$out"
+      cp "${manifest}" "$out/extension.toml"
+    '';
+in
 {
+  perSystem =
+    { pkgs, ... }:
+    {
+      packages.zed-color-highlight = mkColorHighlightExtension pkgs;
+    };
+
+  flake.modules.homeManager.zed =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      extRelBase =
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          "Library/Application Support/Zed/extensions"
+        else
+          ".local/share/zed/extensions";
+      extAbsBase = "${config.home.homeDirectory}/${extRelBase}";
+      colorHighlightExt = mkColorHighlightExtension pkgs;
+    in
+    {
+      # Zed treats symlinked entries in installed/ as dev extensions (dev = true),
+      # preventing the registry auto-updater from overwriting our patched manifest.
+      # Remove any non-symlink marketplace copy before Home Manager creates the link.
+      home.activation.removeMarketplaceColorHighlight = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+        target="${extAbsBase}/installed/color-highlight"
+        if [ -d "$target" ] && [ ! -L "$target" ]; then
+          run rm -rf "$target"
+        fi
+      '';
+
+      home.file."${extRelBase}/installed/color-highlight" = {
+        source = colorHighlightExt;
+        force = true;
+        onChange = ''
+          rm -f "${extAbsBase}/index.json"
+        '';
+      };
+    };
+
   flake.modules.generic.zed =
     { lib, pkgs, ... }:
     let
@@ -20,8 +162,13 @@
       };
     in
     {
+      home-manager.users.${username}.imports = [
+        config.flake.modules.homeManager.zed
+      ];
+
       environment.systemPackages = [
         zed-wrapped
+        pkgs.color-lsp
         pkgs.nil
         pkgs.nixd
         pkgs.nixfmt
