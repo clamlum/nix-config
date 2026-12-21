@@ -97,7 +97,8 @@ fi
 
 if [[ "$UPGRADE" -eq 1 ]]; then
     echo "==> Pulling latest changes in $FLAKE"
-    git -C "$FLAKE" pull
+    git -C "$FLAKE" pull --recurse-submodules
+    git -C "$FLAKE" submodule update --init --recursive
 fi
 
 
@@ -120,8 +121,13 @@ fi
 
 rebuild_start=$(date +%s)
 
+FLAKE_REF="$FLAKE"
+if [[ "$FLAKE_REF" != *"?"* ]]; then
+    FLAKE_REF="${FLAKE_REF}?submodules=1"
+fi
+
 run_rebuild() {
-    "${COMMAND[@]}" "$ACTION" "$FLAKE" -H "$OUTPUT" "${NH_ARGS[@]}"
+    "${COMMAND[@]}" "$ACTION" "$FLAKE_REF" -H "$OUTPUT" "${NH_ARGS[@]}"
 }
 
 if run_rebuild; then
