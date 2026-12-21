@@ -82,7 +82,7 @@
     "discord-phoenix-manifest-x64": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-jTJ5vE9eNYjNzVcstFJsCMChK6A3yBEtYDZog0L9T74=",
+        "narHash": "sha256-lA5th2Xi+PdyMdjK8SF/5YHhBUigzOUV21i+tkZlGm4=",
         "type": "file",
         "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=x64&channel=development&platform=linux"
       },
@@ -293,11 +293,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797484432,
-        "narHash": "sha256-SIALWZHR+jforpSQt/QuYW80bTkXpnKvw3wII5MC4iY=",
+        "lastModified": 1797654767,
+        "narHash": "sha256-GqIkdYct2Cz5oeo2nQApvyaJM1v2Q76/fVdmLs/uLM8=",
         "owner": "clamlum",
         "repo": "helium-flake",
-        "rev": "5561e009684ec57c6c58e00c5e842574f6819a7b",
+        "rev": "96858548b7f43bc6bcd712a2eec379974cbb3527",
         "type": "github"
       },
       "original": {
@@ -313,11 +313,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797631142,
-        "narHash": "sha256-c9rrvbLgGgexQwot/5DPVymKy+qTZk0YuGo+g38OV9I=",
+        "lastModified": 1797815796,
+        "narHash": "sha256-DVhh6FBWhNCP/NzgtHKktI8FXm163JDjpX1DCwShFcg=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "6249d08823f93dc35cb6fdfaeab58acce9de216a",
+        "rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a",
         "type": "github"
       },
       "original": {
@@ -364,11 +364,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797540736,
-        "narHash": "sha256-ktpBXMpKLepbneV+K2nzz7aJYIBY5BDDmTcxD1kDymM=",
+        "lastModified": 1797775210,
+        "narHash": "sha256-32kv8nhlCozUpZiislL+DbnYhW1GnFVkWGlsFDsvkjk=",
         "ref": "refs/heads/master",
-        "rev": "bc81407f2df35d17295461845ab00f3e930ceed1",
-        "revCount": 1861,
+        "rev": "495fa0e5b80bd552a65b985cb7606c2d5298b8bb",
+        "revCount": 1865,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -382,7 +382,7 @@
     "kopuz-releases": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-s0DqDMXWC4nPHbfuj/e/GVXXaTACGS8HM52OxnIORLs=",
+        "narHash": "sha256-QTs3xlSJxmnI+pkOBzdVw4pYeZzEYsLRRJWDzEpgg7Q=",
         "type": "file",
         "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
       },
@@ -418,11 +418,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1794657966,
-        "narHash": "sha256-Yb47Gb1KlSGsedQuAqdDz/NNr9goz9PI+uCBDybN9Cs=",
+        "lastModified": 1797774781,
+        "narHash": "sha256-NVM0Q9lDpRPsT+XrKWGMcDbxLaxtixefMrGPk6xVndc=",
         "owner": "nix-community",
         "repo": "lanzaboote",
-        "rev": "69c7f74b872aae4f360bdd0050106e0fddfed7aa",
+        "rev": "0600f629bf7ab7443b78f9bef39060cc8de61ce5",
         "type": "github"
       },
       "original": {
@@ -456,11 +456,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797613079,
-        "narHash": "sha256-B+bsaX/qKH3eLsgyAGKbIa3b+fXIRZ5CWq56xcB9iqE=",
+        "lastModified": 1797738567,
+        "narHash": "sha256-2YLWC0wnod7TZptJlMW1PfeODTkuIGgvnfRagZtwYTc=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "9c8aa0ae7a7645de79ed00b41c69b125897adf28",
+        "rev": "189bbed63c163d1bd0071fe9e38699856abacaff",
         "type": "github"
       },
       "original": {
@@ -478,11 +478,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1797607820,
-        "narHash": "sha256-D7oii845cq2Bun0k347QSDByhtjA0xUEIWOgbMfYDqE=",
+        "lastModified": 1797813340,
+        "narHash": "sha256-w39iYgqVI0zeXLHSG17ijN0oD3tsEEHB3ciRjOdAeSE=",
         "owner": "mangowm",
         "repo": "mango",
-        "rev": "9c35df76f5c0905727584faf36f1ca66b74f530a",
+        "rev": "b4d79c0ff52f2857013ca078f6d78e32302fc1c5",
         "type": "github"
       },
       "original": {
@@ -520,11 +520,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797468427,
-        "narHash": "sha256-HVb6hf9ZKZqFM4t+FsRSGw7o5kDUiDBu3b0m8f62pRc=",
+        "lastModified": 1797704897,
+        "narHash": "sha256-zSyRea/mnNy15YCqh1lnbk+9x14NIbIjcvKBaXjFzQk=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "6243c96409db44b509eb82bd0fefb04944c30bea",
+        "rev": "1396a335e0dc37fe89054a3ebb8dca21361af30d",
         "type": "github"
       },
       "original": {
@@ -670,11 +670,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1797455030,
-        "narHash": "sha256-Hfj9Ae0p9fi2b+O5NY3ohlPrzF4oZhR4WtuWeVP8AvY=",
+        "lastModified": 1797616968,
+        "narHash": "sha256-pv6XUMHcBT2kuCpkmNAsArwMfWVDijc7woXOC/LqjFI=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "5d67bbb77f884d1241d78cc7037efa20762c5294",
+        "rev": "048a61b1bf7f1d58f3103da0f7f4b2da8e5c261c",
         "type": "github"
       },
       "original": {
@@ -686,11 +686,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796840808,
-        "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
-        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "lastModified": 1797460341,
+        "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1139489.a349d4b3ce42/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -748,11 +748,11 @@
     "openmouse-bridge": {
       "flake": false,
       "locked": {
-        "lastModified": 1797610153,
-        "narHash": "sha256-9s6+Z99gRepfyyvZzZylrVZBMXchjyc4LfsLypYKGmE=",
+        "lastModified": 1797780616,
+        "narHash": "sha256-gwqckRJpSP9dDLN75IctyzA6jgQ5v7pal1DWz/4lwlo=",
         "owner": "OpenMouse-Project",
         "repo": "OpenMouse-Bridge",
-        "rev": "ff4cdadc78f5da89d712632e521fbc8ddecbc82c",
+        "rev": "9e6476d156b51306ab625a04da95be455f780ca9",
         "type": "github"
       },
       "original": {
