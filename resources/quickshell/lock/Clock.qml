@@ -4,7 +4,7 @@ import "../"
 Item {
     id: root
 
-    property string time: Qt.formatDateTime(new Date(), "hh:mm")
+    property string time: Qt.formatDateTime(new Date(), "hh:mm AP").split(" ")[0]
     property string date: Qt.formatDateTime(new Date(), "ddd MMM dd")
 
     implicitWidth: Math.max(timeText.implicitWidth, dateText.implicitWidth)
