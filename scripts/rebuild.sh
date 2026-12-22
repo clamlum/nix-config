@@ -95,10 +95,18 @@ if [[ "$UPDATE_INPUTS" -eq 0 && ${#INPUTS[@]} -gt 0 ]]; then
     exit 2
 fi
 
+SUBMODULES=(zsh-config eac)
+
 if [[ "$UPGRADE" -eq 1 ]]; then
     echo "==> Pulling latest changes in $FLAKE"
     git -C "$FLAKE" pull --recurse-submodules
     git -C "$FLAKE" submodule update --init --recursive
+    for sub in "${SUBMODULES[@]}"; do
+        if [[ -f "$FLAKE/$sub/flake.nix" ]]; then
+            echo "==> Updating flake.lock in $sub"
+            nix flake update --flake "$FLAKE/$sub"
+        fi
+    done
 fi
 
 
@@ -115,6 +123,10 @@ if [[ "$UPGRADE" -eq 1 ]]; then
     NH_ARGS+=(-u)
 elif [[ "$UPDATE_INPUTS" -eq 1 ]]; then
     for input in "${INPUTS[@]}"; do
+        if [[ -f "$FLAKE/$input/flake.nix" ]]; then
+            echo "==> Updating flake.lock in $input"
+            nix flake update --flake "$FLAKE/$input"
+        fi
         NH_ARGS+=(-U "$input")
     done
 fi
