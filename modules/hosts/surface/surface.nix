@@ -273,7 +273,26 @@ in
       #   }
       # ];
 
-      services.iptsd.enable = true;
+      services.iptsd = {
+        enable = true;
+        config = {
+          Touchpad = {
+            DisableOnPalm = true;
+            ButtonDebounceMs = 40;
+          };
+          Contacts = {
+            Neutral = "average";
+            NeutralValue = 10;
+            PeakSuppressionRadius = 2;
+            PeakSuppressionFactor = 0.25;
+            ActivationThreshold = 20;
+            DeactivationThreshold = 16;
+            PositionThresholdMin = 0.008;
+            SizeThresholdMax = 1.0;
+            OrientationThresholdMax = 90;
+          };
+        };
+      };
 
       environment.systemPackages = [
         pkgs.brightnessctl

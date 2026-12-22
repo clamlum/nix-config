@@ -25,6 +25,10 @@
       libinput:register({1})
 
       libinput:connect("new-evdev-device", function(device)
+        local name = device:name()
+        if name and (name:find("IPTSD", 1, true) or name:find("Touchpad", 1, true)) then
+          return
+        end
         device:disable_feature("button-debouncing")
       end)
     '';
