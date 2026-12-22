@@ -2,7 +2,7 @@
 {
   flake.modules.nixos.nixos = {
     imports = [
-      inputs.nixos-cachyos-eac.nixosModules.default
+      inputs.eac.nixosModules.default
     ];
 
     cachyosEac = {

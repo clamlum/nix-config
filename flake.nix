@@ -49,8 +49,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nixos-cachyos-eac = {
-      url = "git+ssh://git@github.com/clamlum/nixos-cachyos-eac.git";
+    eac = {
+      url = "path:./eac";
     };
 
     mangowm = {

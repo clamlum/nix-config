@@ -1,3 +1,6 @@
 [submodule "zsh-config"]
 	path = zsh-config
 	url = git@github.com:clamlum/zsh-config.git
+[submodule "eac"]
+	path = eac
+	url = git@github.com:clamlum/nixos-cachyos-eac.git
