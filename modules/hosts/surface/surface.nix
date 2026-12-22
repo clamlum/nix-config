@@ -346,19 +346,18 @@ in
 
       programs.moonlight-qt.enable = true;
 
-      fileSystems."/mnt/music" = {
-        device = "//host.media.local/music";
-        fsType = "cifs";
+      boot.supportedFilesystems = [ "nfs" ];
+
+      fileSystems."/mnt/share" = {
+        device = "192.168.2.20:/mnt/drive/media/library";
+        fsType = "nfs4";
         options = [
-          "credentials=/etc/secrets/smb"
-          "nofail"
           "x-systemd.automount"
-          "x-systemd.mount-timeout=5"
-          "soft"
-          "uid=1000"
-          "gid=100"
-          "file_mode=0755"
-          "dir_mode=0755"
+          "noauto"
+          "x-systemd.idle-timeout=600"
+          "x-systemd.mount-timeout=10s"
+          "nofail"
+          "x-gvfs-show"
         ];
       };
 
