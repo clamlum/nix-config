@@ -145,6 +145,10 @@ in
         ../../../resources/mango/surface.conf;
 
       boot.loader.systemd-boot.enable = true;
+      # /boot ESP is 511 MiB (~485 MiB free after Qualcomm firmware); each
+      # aarch64 kernel (~70 MiB) + initrd (~42 MiB) takes ~115 MiB, so cap
+      # boot entries at 3 to leave headroom during rebuilds.
+      boot.loader.systemd-boot.configurationLimit = 3;
       boot.loader.efi.canTouchEfiVariables = true;
 
       # Use PSCI deep sleep (offlines secondary CPUs) and allow fw_devlink sync_state
