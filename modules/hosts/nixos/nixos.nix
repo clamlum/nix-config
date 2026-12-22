@@ -58,6 +58,7 @@ in
 
       system.stateVersion = "25.11";
       greeter.scale = "1";
+      rio.settings.fonts.size = 16;
 
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;

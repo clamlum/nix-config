@@ -75,10 +75,26 @@ in
   };
 
   flake.modules.generic.rio =
-    { pkgs, ... }:
+    { config, lib, pkgs, ... }:
     {
-      environment.systemPackages = [
-        (rioModule.wrap { inherit pkgs; })
-      ];
+      options.rio.settings = lib.mkOption {
+        type = (pkgs.formats.toml { }).type;
+        default = { };
+        description = "Host-specific Rio configuration overrides merged into config.toml.";
+      };
+
+      config = {
+        environment.systemPackages = [
+          (rioModule.wrap {
+            inherit pkgs;
+            settings = config.rio.settings;
+          })
+        ];
+
+        programs.ssh.extraConfig = lib.mkAfter ''
+          Host *
+            SetEnv TERM=xterm-256color
+        '';
+      };
     };
 }
