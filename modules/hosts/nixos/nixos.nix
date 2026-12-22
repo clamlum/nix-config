@@ -23,6 +23,7 @@ in
         generic.zed
         generic.kopuz
         generic.wezterm
+        generic.rio
         nixos.ladybird
         nixos.android
         nixos.gaming

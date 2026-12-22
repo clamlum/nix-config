@@ -116,6 +116,7 @@ in
         generic.zed
         generic.kopuz
         generic.wezterm
+        generic.rio
         nixos.fuzzel
         nixos.quickshell
         nixos.luciole

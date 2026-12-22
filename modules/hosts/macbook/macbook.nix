@@ -19,6 +19,7 @@ in
         # Apps & Terminals
         generic.zed
         generic.wezterm
+        generic.rio
         generic.kopuz
         darwin.launchslop
 
