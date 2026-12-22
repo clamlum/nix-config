@@ -1,0 +1,27 @@
+--- a/src/platform/input.rs
++++ b/src/platform/input.rs
+@@ -781,11 +781,12 @@ impl InputHandler {
+                 CGEventField::ScrollWheelEventFixedPtDeltaAxis1,
+             );
+ 
+-            // Vertical workspace switching when vertical modifier is also held.
++            // Vertical workspace switching on base modifier; holding the extra
++            // modifier switches horizontally instead (with inverted scroll axes).
+             // Don't set last_vertical_gesture here: the suppress timer is for
+             // trackpad momentum scroll, not discrete wheel ticks.
+-            if combined_match && v_delta.abs() > 0.001 {
+-                _ = events.send(Event::VerticalScrollTick { delta: v_delta });
++            if vertical_mod.is_some() && base_match && v_delta.abs() > 0.001 {
++                _ = events.send(Event::VerticalScrollTick { delta: -v_delta });
+                 return true;
+             }
+ 
+@@ -799,7 +800,7 @@ impl InputHandler {
+                     NSEvent::eventWithCGEvent(event)
+                         .is_none_or(|ns_event| ns_event.isDirectionInvertedFromDevice())
+                 });
+-            let delta = horizontal_scroll_delta(h_delta, v_delta, continuous, inverted);
++            let delta = -horizontal_scroll_delta(h_delta, v_delta, continuous, inverted);
+ 
+             if delta.abs() > 0.001 {
+                 if self.config.swipe_scroll_window_step() {
