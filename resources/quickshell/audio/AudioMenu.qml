@@ -1,11 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 import "../"
 import "../services" as Services
 
-Scope {
+FocusScope {
     id: root
 
     readonly property var activeItems: {
@@ -24,91 +22,56 @@ Scope {
         return "client"
     }
 
-    Variants {
-        model: Quickshell.screens
+    readonly property bool barAtBottom: Config.barPosition === "bottom"
+    readonly property int topGap: 12
+    readonly property int bottomGap: 12
+    readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
 
-        delegate: PanelWindow {
-            id: menuWindow
-            required property var modelData
+    onVisibleChanged: {
+        if (visible) {
+            root.forceActiveFocus()
+        }
+    }
 
-            readonly property bool targeted: Services.Audio.isMenuScreen(modelData.name)
-            readonly property bool barAtBottom: Config.barPosition === "bottom"
-            readonly property int topGap: 12
-            readonly property int bottomGap: 12
-            readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            Services.Audio.closeMenu()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Tab) {
+            Services.Audio.cycleTab(1)
+            event.accepted = true
+        } else if (event.key === Qt.Key_Backtab) {
+            Services.Audio.cycleTab(-1)
+            event.accepted = true
+        }
+    }
 
-            screen: modelData
-            visible: targeted && Services.Audio.menuOpen
+    // Audio menu panel
+    Rectangle {
+        id: panel
 
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            margins.top: Config.barPosition === "top" ? Theme.barHeight : 0
-            margins.bottom: Config.barPosition === "bottom" ? Theme.barHeight : 0
+        readonly property int listDesiredHeight: {
+            if (root.activeItems.length === 0)
+                return 112
+            return Math.max(82, Math.min(420, nodeList.contentHeight))
+        }
 
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:audio-menu"
-            WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        readonly property int desiredHeight:
+            24
+            + headerRow.implicitHeight
+            + 10 + 1
+            + 10 + tabRow.implicitHeight
+            + 10 + listDesiredHeight
 
-            onVisibleChanged: {
-                if (visible) {
-                    keyScope.forceActiveFocus()
-                }
-            }
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.bottom: root.barAtBottom ? parent.bottom : undefined
+        anchors.bottomMargin: root.bottomGap
+        anchors.top: root.barAtBottom ? undefined : parent.top
+        anchors.topMargin: root.topGap
 
-            FocusScope {
-                id: keyScope
-                anchors.fill: parent
-                focus: true
-
-                Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Escape) {
-                        Services.Audio.closeMenu()
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Tab) {
-                        Services.Audio.cycleTab(1)
-                        event.accepted = true
-                    } else if (event.key === Qt.Key_Backtab) {
-                        Services.Audio.cycleTab(-1)
-                        event.accepted = true
-                    }
-                }
-
-                // Transparent click-outside backdrop
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Services.Audio.closeMenu()
-                }
-
-                // Audio menu panel
-                Rectangle {
-                    id: panel
-
-                    readonly property int listDesiredHeight: {
-                        if (root.activeItems.length === 0)
-                            return 112
-                        return Math.max(82, Math.min(420, nodeList.contentHeight))
-                    }
-
-                    readonly property int desiredHeight:
-                        24
-                        + headerRow.implicitHeight
-                        + 10 + 1
-                        + 10 + tabRow.implicitHeight
-                        + 10 + listDesiredHeight
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: 12
-                    anchors.bottom: menuWindow.barAtBottom ? parent.bottom : undefined
-                    anchors.bottomMargin: menuWindow.bottomGap
-                    anchors.top: menuWindow.barAtBottom ? undefined : parent.top
-                    anchors.topMargin: menuWindow.topGap
-
-                    width: Config.audioMenuWidth
-                    height: Math.min(menuWindow.maxPanelHeight, Math.max(180, desiredHeight))
+        width: Config.audioMenuWidth
+        height: Math.min(root.maxPanelHeight, Math.max(180, desiredHeight))
 
                     radius: 0
                     color: Theme.background
@@ -381,8 +344,5 @@ Scope {
                             }
                         }
                     }
-                }
-            }
-        }
     }
 }

@@ -263,12 +263,12 @@ Singleton {
     }
 
     function openMenu(outputName) {
-        Notifications.closeCenter()
-        Bluetooth.closeMenu()
-        Audio.closeMenu()
         root.menuOutput = outputName || ""
         root.menuOpen = true
         root.clearError()
+        Notifications.closeCenter()
+        Bluetooth.closeMenu()
+        Audio.closeMenu()
         syncScannerState()
         refreshDetails()
         if (root.wifiAvailable && root.wifiEnabled && root.wifiHardwareEnabled) {

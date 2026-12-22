@@ -1,11 +1,8 @@
 //@ pragma UseQApplication
 import Quickshell
-import "audio"
 import "bar"
-import "bluetooth"
 import "crosshair"
 import "lock"
-import "network"
 import "notifications"
 import "screencast"
 
@@ -19,11 +16,9 @@ ShellRoot {
             smartAutohide: Config.barSmartAutohideOutputs.includes(modelData.name)
         }
     }
-    AudioMenu {}
-    BluetoothMenu {}
+    BarMenus {}
     Crosshair {}
     Lock {}
-    NetworkMenu {}
     Notifications {}
     ScreencastPicker {}
 }

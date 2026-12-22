@@ -1,11 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 import "../"
 import "../services" as Services
 
-Scope {
+FocusScope {
     id: root
 
     property string filterQuery: ""
@@ -19,6 +17,20 @@ Scope {
         return list.filter(n => n && (n.name || "").toLowerCase().includes(q))
     }
 
+    readonly property bool barAtBottom: Config.barPosition === "bottom"
+    readonly property int topGap: 12
+    readonly property int bottomGap: 12
+    readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
+
+    onVisibleChanged: {
+        if (visible) {
+            filterInput.text = ""
+            hiddenSsidInput.text = ""
+            hiddenPassInput.text = ""
+            root.forceActiveFocus()
+        }
+    }
+
     Connections {
         target: Services.Network
         function onMenuOpenChanged() {
@@ -30,121 +42,65 @@ Scope {
         function onHiddenFormOpenChanged() {
             if (!Services.Network.hiddenFormOpen) {
                 root.showHiddenPassword = false
+            } else if (root.visible) {
+                hiddenSsidInput.text = ""
+                hiddenPassInput.text = ""
+                Qt.callLater(() => hiddenSsidInput.forceActiveFocus())
             }
         }
     }
 
-    Variants {
-        model: Quickshell.screens
+    Keys.onEscapePressed: {
+        if (Services.Network.promptingSsid !== "") {
+            Services.Network.cancelPasswordPrompt()
+            root.forceActiveFocus()
+        } else if (Services.Network.hiddenFormOpen) {
+            Services.Network.hiddenFormOpen = false
+            root.forceActiveFocus()
+        } else if (filterInput.text.length > 0) {
+            filterInput.text = ""
+            root.forceActiveFocus()
+        } else {
+            Services.Network.closeMenu()
+        }
+    }
 
-        delegate: PanelWindow {
-            id: menuWindow
-            required property var modelData
+    // Network menu panel
+    Rectangle {
+        id: panel
 
-            readonly property bool targeted: Services.Network.isMenuScreen(modelData.name)
-            readonly property bool barAtBottom: Config.barPosition === "bottom"
-            readonly property int topGap: 12
-            readonly property int bottomGap: 12
-            readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
+        readonly property int wifiListDesiredHeight: {
+            if (!Services.Network.wifiAvailable)
+                return 0
+            if (!Services.Network.wifiHardwareEnabled || !Services.Network.wifiEnabled || root.filteredWifiNetworks.length === 0)
+                return 112
+            return Math.max(66, Math.min(340, wifiList.contentHeight))
+        }
 
-            screen: modelData
-            visible: targeted && Services.Network.menuOpen
+        readonly property int noDevicesHeight: (!Services.Network.ethernetAvailable && !Services.Network.wifiAvailable) ? 112 : 0
 
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            margins.top: Config.barPosition === "top" ? Theme.barHeight : 0
-            margins.bottom: Config.barPosition === "bottom" ? Theme.barHeight : 0
+        readonly property int desiredHeight:
+            24
+            + headerRow.implicitHeight
+            + 10 + 1
+            + (globalErrorBanner.visible ? 10 + globalErrorBanner.implicitHeight : 0)
+            + (wiredSection.visible ? 10 + wiredSection.implicitHeight : 0)
+            + (vpnSection.visible ? 10 + vpnSection.implicitHeight : 0)
+            + (wifiSectionHeader.visible ? 10 + wifiSectionHeader.implicitHeight : 0)
+            + (hiddenFormCard.visible ? 10 + hiddenFormCard.implicitHeight : 0)
+            + (filterBar.visible ? 10 + filterBar.implicitHeight : 0)
+            + (Services.Network.wifiAvailable ? 10 + wifiListDesiredHeight : 0)
+            + (noDevicesHeight > 0 ? 10 + noDevicesHeight : 0)
 
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:network-menu"
-            WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.bottom: root.barAtBottom ? parent.bottom : undefined
+        anchors.bottomMargin: root.bottomGap
+        anchors.top: root.barAtBottom ? undefined : parent.top
+        anchors.topMargin: root.topGap
 
-            onVisibleChanged: {
-                if (visible) {
-                    filterInput.text = ""
-                    hiddenSsidInput.text = ""
-                    hiddenPassInput.text = ""
-                    keyScope.forceActiveFocus()
-                }
-            }
-
-            Connections {
-                target: Services.Network
-                function onHiddenFormOpenChanged() {
-                    if (menuWindow.visible && Services.Network.hiddenFormOpen) {
-                        hiddenSsidInput.text = ""
-                        hiddenPassInput.text = ""
-                        Qt.callLater(() => hiddenSsidInput.forceActiveFocus())
-                    }
-                }
-            }
-
-            FocusScope {
-                id: keyScope
-                anchors.fill: parent
-                focus: true
-
-                Keys.onEscapePressed: {
-                    if (Services.Network.promptingSsid !== "") {
-                        Services.Network.cancelPasswordPrompt()
-                        keyScope.forceActiveFocus()
-                    } else if (Services.Network.hiddenFormOpen) {
-                        Services.Network.hiddenFormOpen = false
-                        keyScope.forceActiveFocus()
-                    } else if (filterInput.text.length > 0) {
-                        filterInput.text = ""
-                        keyScope.forceActiveFocus()
-                    } else {
-                        Services.Network.closeMenu()
-                    }
-                }
-
-                // Transparent click-outside backdrop
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Services.Network.closeMenu()
-                }
-
-                // Network menu panel
-                Rectangle {
-                    id: panel
-
-                    readonly property int wifiListDesiredHeight: {
-                        if (!Services.Network.wifiAvailable)
-                            return 0
-                        if (!Services.Network.wifiHardwareEnabled || !Services.Network.wifiEnabled || root.filteredWifiNetworks.length === 0)
-                            return 112
-                        return Math.max(66, Math.min(340, wifiList.contentHeight))
-                    }
-
-                    readonly property int noDevicesHeight: (!Services.Network.ethernetAvailable && !Services.Network.wifiAvailable) ? 112 : 0
-
-                    readonly property int desiredHeight:
-                        24
-                        + headerRow.implicitHeight
-                        + 10 + 1
-                        + (globalErrorBanner.visible ? 10 + globalErrorBanner.implicitHeight : 0)
-                        + (wiredSection.visible ? 10 + wiredSection.implicitHeight : 0)
-                        + (vpnSection.visible ? 10 + vpnSection.implicitHeight : 0)
-                        + (wifiSectionHeader.visible ? 10 + wifiSectionHeader.implicitHeight : 0)
-                        + (hiddenFormCard.visible ? 10 + hiddenFormCard.implicitHeight : 0)
-                        + (filterBar.visible ? 10 + filterBar.implicitHeight : 0)
-                        + (Services.Network.wifiAvailable ? 10 + wifiListDesiredHeight : 0)
-                        + (noDevicesHeight > 0 ? 10 + noDevicesHeight : 0)
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: 12
-                    anchors.bottom: menuWindow.barAtBottom ? parent.bottom : undefined
-                    anchors.bottomMargin: menuWindow.bottomGap
-                    anchors.top: menuWindow.barAtBottom ? undefined : parent.top
-                    anchors.topMargin: menuWindow.topGap
-
-                    width: Config.networkMenuWidth
-                    height: Math.min(menuWindow.maxPanelHeight, Math.max(160, desiredHeight))
+        width: Config.networkMenuWidth
+        height: Math.min(root.maxPanelHeight, Math.max(160, desiredHeight))
 
                     radius: 0
                     color: Theme.background
@@ -948,7 +904,7 @@ Scope {
                                         onAccepted: hiddenPassInput.forceActiveFocus()
                                         Keys.onEscapePressed: event => {
                                             Services.Network.hiddenFormOpen = false
-                                            keyScope.forceActiveFocus()
+                                            root.forceActiveFocus()
                                             event.accepted = true
                                         }
                                     }
@@ -1008,7 +964,7 @@ Scope {
                                                 }
                                                 Keys.onEscapePressed: event => {
                                                     Services.Network.hiddenFormOpen = false
-                                                    keyScope.forceActiveFocus()
+                                                    root.forceActiveFocus()
                                                     event.accepted = true
                                                 }
                                             }
@@ -1353,8 +1309,5 @@ Scope {
                             }
                         }
                     }
-                }
-            }
-        }
     }
 }

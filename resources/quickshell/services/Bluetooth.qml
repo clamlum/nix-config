@@ -161,12 +161,12 @@ Singleton {
     }
 
     function openMenu(outputName) {
-        Notifications.closeCenter()
-        Network.closeMenu()
-        Audio.closeMenu()
         root.menuOutput = outputName || ""
         root.menuOpen = true
         root.sortRevision += 1
+        Notifications.closeCenter()
+        Network.closeMenu()
+        Audio.closeMenu()
     }
 
     function closeMenu() {

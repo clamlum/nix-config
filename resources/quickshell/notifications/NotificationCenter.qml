@@ -1,73 +1,35 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 import "../"
 import "../services" as Services
 
-Scope {
+FocusScope {
     id: root
 
     readonly property int drawerWidth: Config.notificationWidth + 32
+    readonly property int topGap: 12
+    readonly property int bottomGap: 12
 
-    Variants {
-        model: Quickshell.screens
+    onVisibleChanged: {
+        if (visible) {
+            root.forceActiveFocus()
+        }
+    }
 
-        delegate: PanelWindow {
-            id: centerWindow
-            required property var modelData
+    Keys.onEscapePressed: {
+        Services.Notifications.closeCenter()
+    }
 
-            readonly property bool targeted: Services.Notifications.isCenterScreen(modelData.name)
-            readonly property int topGap: 12
-            readonly property int bottomGap: 12
-
-            screen: modelData
-            visible: targeted && Services.Notifications.centerOpen
-
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            margins.top: Config.barPosition === "top" ? Theme.barHeight : 0
-            margins.bottom: Config.barPosition === "bottom" ? Theme.barHeight : 0
-
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:notification-center"
-            WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-            onVisibleChanged: {
-                if (visible) {
-                    keyScope.forceActiveFocus()
-                }
-            }
-
-            FocusScope {
-                id: keyScope
-                anchors.fill: parent
-                focus: true
-
-                Keys.onEscapePressed: {
-                    Services.Notifications.closeCenter()
-                }
-
-                // Transparent click-outside backdrop
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Services.Notifications.closeCenter()
-                }
-
-                // Notification center drawer
-                Rectangle {
-                    id: drawer
-                    anchors.right: parent.right
-                    anchors.rightMargin: 12
-                    anchors.top: parent.top
-                    anchors.topMargin: centerWindow.topGap
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: centerWindow.bottomGap
-                    width: root.drawerWidth
+    // Notification center drawer
+    Rectangle {
+        id: drawer
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.top: parent.top
+        anchors.topMargin: root.topGap
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.bottomGap
+        width: root.drawerWidth
 
                     radius: 0
                     color: Theme.background
@@ -288,8 +250,5 @@ Scope {
                             }
                         }
                     }
-                }
-            }
-        }
     }
 }

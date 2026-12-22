@@ -1,11 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Wayland
 import "../"
 import "../services" as Services
 
-Scope {
+FocusScope {
     id: root
 
     property string filterQuery: ""
@@ -25,6 +23,18 @@ Scope {
         })
     }
 
+    readonly property bool barAtBottom: Config.barPosition === "bottom"
+    readonly property int topGap: 12
+    readonly property int bottomGap: 12
+    readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
+
+    onVisibleChanged: {
+        if (visible) {
+            filterInput.text = ""
+            root.forceActiveFocus()
+        }
+    }
+
     Connections {
         target: Services.Bluetooth
         function onMenuOpenChanged() {
@@ -34,91 +44,44 @@ Scope {
         }
     }
 
-    Variants {
-        model: Quickshell.screens
+    Keys.onEscapePressed: {
+        if (filterInput.text.length > 0) {
+            filterInput.text = ""
+            root.forceActiveFocus()
+        } else {
+            Services.Bluetooth.closeMenu()
+        }
+    }
 
-        delegate: PanelWindow {
-            id: menuWindow
-            required property var modelData
+    // Bluetooth menu panel
+    Rectangle {
+        id: panel
 
-            readonly property bool targeted: Services.Bluetooth.isMenuScreen(modelData.name)
-            readonly property bool barAtBottom: Config.barPosition === "bottom"
-            readonly property int topGap: 12
-            readonly property int bottomGap: 12
-            readonly property int maxPanelHeight: Math.max(240, Math.min(640, height - topGap - bottomGap))
+        readonly property int deviceListDesiredHeight: {
+            if (!Services.Bluetooth.available)
+                return 112
+            if (Services.Bluetooth.blocked || !Services.Bluetooth.enabled || root.filteredDevices.length === 0)
+                return 116
+            return Math.max(66, Math.min(360, deviceList.contentHeight))
+        }
 
-            screen: modelData
-            visible: targeted && Services.Bluetooth.menuOpen
+        readonly property int desiredHeight:
+            24
+            + headerRow.implicitHeight
+            + 10 + 1
+            + (sectionHeader.visible ? 10 + sectionHeader.implicitHeight : 0)
+            + (filterBar.visible ? 10 + filterBar.implicitHeight : 0)
+            + 10 + deviceListDesiredHeight
 
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            margins.top: Config.barPosition === "top" ? Theme.barHeight : 0
-            margins.bottom: Config.barPosition === "bottom" ? Theme.barHeight : 0
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        anchors.bottom: root.barAtBottom ? parent.bottom : undefined
+        anchors.bottomMargin: root.bottomGap
+        anchors.top: root.barAtBottom ? undefined : parent.top
+        anchors.topMargin: root.topGap
 
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell:bluetooth-menu"
-            WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-            onVisibleChanged: {
-                if (visible) {
-                    filterInput.text = ""
-                    keyScope.forceActiveFocus()
-                }
-            }
-
-            FocusScope {
-                id: keyScope
-                anchors.fill: parent
-                focus: true
-
-                Keys.onEscapePressed: {
-                    if (filterInput.text.length > 0) {
-                        filterInput.text = ""
-                        keyScope.forceActiveFocus()
-                    } else {
-                        Services.Bluetooth.closeMenu()
-                    }
-                }
-
-                // Transparent click-outside backdrop
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Services.Bluetooth.closeMenu()
-                }
-
-                // Bluetooth menu panel
-                Rectangle {
-                    id: panel
-
-                    readonly property int deviceListDesiredHeight: {
-                        if (!Services.Bluetooth.available)
-                            return 112
-                        if (Services.Bluetooth.blocked || !Services.Bluetooth.enabled || root.filteredDevices.length === 0)
-                            return 116
-                        return Math.max(66, Math.min(360, deviceList.contentHeight))
-                    }
-
-                    readonly property int desiredHeight:
-                        24
-                        + headerRow.implicitHeight
-                        + 10 + 1
-                        + (sectionHeader.visible ? 10 + sectionHeader.implicitHeight : 0)
-                        + (filterBar.visible ? 10 + filterBar.implicitHeight : 0)
-                        + 10 + deviceListDesiredHeight
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: 12
-                    anchors.bottom: menuWindow.barAtBottom ? parent.bottom : undefined
-                    anchors.bottomMargin: menuWindow.bottomGap
-                    anchors.top: menuWindow.barAtBottom ? undefined : parent.top
-                    anchors.topMargin: menuWindow.topGap
-
-                    width: Config.bluetoothMenuWidth
-                    height: Math.min(menuWindow.maxPanelHeight, Math.max(160, desiredHeight))
+        width: Config.bluetoothMenuWidth
+        height: Math.min(root.maxPanelHeight, Math.max(160, desiredHeight))
 
                     radius: 0
                     color: Theme.background
@@ -596,8 +559,5 @@ Scope {
                             }
                         }
                     }
-                }
-            }
-        }
     }
 }

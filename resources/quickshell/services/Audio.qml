@@ -302,13 +302,13 @@ Singleton {
     }
 
     function openMenu(outputName, tab) {
-        Notifications.closeCenter()
-        Network.closeMenu()
-        Bluetooth.closeMenu()
         if (tab === "clients" || tab === "outputs" || tab === "inputs")
             root.activeTab = tab
         root.menuOutput = outputName || ""
         root.menuOpen = true
+        Notifications.closeCenter()
+        Network.closeMenu()
+        Bluetooth.closeMenu()
     }
 
     function closeMenu() {

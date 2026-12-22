@@ -405,11 +405,11 @@ Singleton {
     }
 
     function openCenter(outputName) {
+        root.centerOutput = outputName || ""
+        root.centerOpen = true
         Network.closeMenu()
         Bluetooth.closeMenu()
         Audio.closeMenu()
-        root.centerOutput = outputName || ""
-        root.centerOpen = true
         dismissAllPopups()
         markAllRead()
     }
