@@ -6,6 +6,7 @@ local config = wezterm.config_builder()
 
 if wezterm.hostname() == "surface" then
     config.front_end = "WebGpu"
+    config.dpi = 192
 end
 
 config.window_background_opacity = 1.0
