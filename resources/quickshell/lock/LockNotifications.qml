@@ -1,6 +1,6 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Services.Notifications
 import "../"
 import "../services" as Services
@@ -21,7 +21,7 @@ Item {
                 continue
             let name = (e.appName || "").trim()
             if (!name && e.desktopEntry) {
-                const de = DesktopEntries.byId(e.desktopEntry) || DesktopEntries.heuristicLookup(e.desktopEntry)
+                const de = Services.ShellUtils.lookupDesktopEntry(e.desktopEntry)
                 name = de?.name || e.desktopEntry
             }
             if (!name)

@@ -21,14 +21,15 @@ Singleton {
     onActiveChanged: scheduleAutoShift()
 
     readonly property var player: {
-        const list = playerList;
+        const list = playerList
         if (!list || list.length === 0)
-            return null;
+            return null
         for (const busName of playerOrder) {
-            const p = list.find(pl => pl?.dbusName === busName);
-            if (p) return p;
+            const p = list.find(pl => pl?.dbusName === busName)
+            if (p)
+                return p
         }
-        return list.find(pl => pl?.isPlaying === true) || list[0] || null;
+        return list.find(pl => pl?.isPlaying === true) || list[0] || null
     }
 
     readonly property string title: (player?.trackTitle || "").toString()
@@ -37,125 +38,141 @@ Singleton {
     readonly property bool active: !!player && player.playbackState !== MprisPlaybackState.Stopped
     readonly property string identity: (player?.identity || "").toString()
     readonly property string icon: {
-        const id = identity.toLowerCase();
-        if (id.includes("spotify"))
-            return "";
-        else if (id.includes("helium"))
-            return "";
-        else if (player !== null)
-            return "";
-        return "";
+        const id = identity.toLowerCase()
+        if (id.includes("helium"))
+            return ""
+        if (player !== null)
+            return ""
+        return ""
     }
     readonly property string artUrl: player?.trackArtUrl || ""
 
     function scheduleRefresh() {
-        debounce.restart();
+        debounce.restart()
     }
 
     function refreshNow() {
         if (orderProc.running) {
-            root.refreshPending = true;
-            return;
+            root.refreshPending = true
+            return
         }
-        root.refreshPending = false;
-        orderProc.running = true;
+        root.refreshPending = false
+        orderProc.running = true
     }
 
     function applyOrder(text) {
-        const trimmed = (text || "").trim();
+        const trimmed = (text || "").trim()
         if (!trimmed)
-            return;
+            return
         try {
-            const parsed = JSON.parse(trimmed);
+            const parsed = JSON.parse(trimmed)
             if (Array.isArray(parsed.data))
-                root.playerOrder = parsed.data;
+                root.playerOrder = parsed.data
         } catch (e) {
             // Ignore transient parse failures
         }
     }
 
     function isPlayerActive(p) {
-        return !!p && p.playbackState !== MprisPlaybackState.Stopped;
+        return !!p && p.playbackState !== MprisPlaybackState.Stopped
     }
 
     function hasActiveOtherPlayer(currentBusName) {
         for (const busName of root.playerOrder) {
             if (busName === currentBusName)
-                continue;
-            const other = root.playerList.find(pl => pl?.dbusName === busName);
+                continue
+            const other = root.playerList.find(pl => pl?.dbusName === busName)
             if (isPlayerActive(other))
-                return true;
+                return true
         }
-        return false;
+        return false
     }
 
     function scheduleAutoShift() {
-        const current = root.player;
+        const current = root.player
         if (!current || isPlayerActive(current)) {
-            autoShiftTimer.stop();
-            root.autoShiftAttempts = 0;
-            root.autoShiftDirection = "shift";
-            return;
+            autoShiftTimer.stop()
+            root.autoShiftAttempts = 0
+            root.autoShiftDirection = "shift"
+            return
         }
         if (root.playerOrder.length <= 1 || !hasActiveOtherPlayer(current.dbusName)) {
-            autoShiftTimer.stop();
-            return;
+            autoShiftTimer.stop()
+            return
         }
-        autoShiftTimer.restart();
+        autoShiftTimer.restart()
     }
 
     function performAutoShift() {
         if (orderProc.running || shiftProc.running || debounce.running) {
-            autoShiftTimer.restart();
-            return;
+            autoShiftTimer.restart()
+            return
         }
-        const current = root.player;
+        const current = root.player
         if (!current || isPlayerActive(current)) {
-            root.autoShiftAttempts = 0;
-            root.autoShiftDirection = "shift";
-            return;
+            root.autoShiftAttempts = 0
+            root.autoShiftDirection = "shift"
+            return
         }
         if (root.playerOrder.length <= 1 || root.autoShiftAttempts >= root.playerOrder.length)
-            return;
+            return
         if (!hasActiveOtherPlayer(current.dbusName))
-            return;
+            return
 
-        root.autoShiftAttempts += 1;
-        runShift(root.autoShiftDirection);
+        root.autoShiftAttempts += 1
+        runShift(root.autoShiftDirection)
     }
 
     function shift() {
-        autoShiftTimer.stop();
-        root.autoShiftDirection = "shift";
-        root.autoShiftAttempts = 0;
-        runShift("shift");
+        autoShiftTimer.stop()
+        root.autoShiftDirection = "shift"
+        root.autoShiftAttempts = 0
+        runShift("shift")
     }
 
     function unshift() {
-        autoShiftTimer.stop();
-        root.autoShiftDirection = "unshift";
-        root.autoShiftAttempts = 0;
-        runShift("unshift");
+        autoShiftTimer.stop()
+        root.autoShiftDirection = "unshift"
+        root.autoShiftAttempts = 0
+        runShift("unshift")
     }
 
     function runShift(cmd) {
         if (shiftProc.running)
-            return;
-        shiftProc.command = ["playerctld", cmd];
-        shiftProc.running = true;
+            return
+        shiftProc.command = ["playerctld", cmd]
+        shiftProc.running = true
     }
 
     function playPause() {
-        if (!player) return;
-        if (player.isPlaying === true) player.pause();
-        else player.play();
+        if (!player || !player.canControl)
+            return
+        if (player.isPlaying === true) {
+            if (player.canPause || player.canTogglePlaying)
+                player.pause()
+        } else {
+            if (player.canPlay || player.canTogglePlaying)
+                player.play()
+        }
     }
-    function previous() { if (player) player.previous(); }
-    function next() { if (player) player.next(); }
+
+    function previous() {
+        if (player && player.canControl && player.canGoPrevious)
+            player.previous()
+    }
+
+    function next() {
+        if (player && player.canControl && player.canGoNext)
+            player.next()
+    }
+
     function wheelVolume(up) {
-        if (!player) return;
-        if (up) player.volume = Math.min(1.0, player.volume + 0.05);
-        else player.volume = Math.max(0.0, player.volume - 0.05);
+        if (!player || !player.canControl || !player.volumeSupported)
+            return
+        if (up)
+            player.volume = Math.min(1.0, player.volume + 0.05)
+        else
+            player.volume = Math.max(0.0, player.volume - 0.05)
     }
 
     Process {
@@ -172,7 +189,7 @@ Singleton {
         }
         onRunningChanged: {
             if (!running && root.refreshPending)
-                root.refreshNow();
+                root.refreshNow()
         }
     }
 
@@ -180,7 +197,7 @@ Singleton {
         id: shiftProc
         onRunningChanged: {
             if (!running)
-                root.scheduleRefresh();
+                root.scheduleRefresh()
         }
     }
 
@@ -195,12 +212,12 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (line.startsWith("signal "))
-                    root.scheduleRefresh();
+                    root.scheduleRefresh()
             }
         }
         onRunningChanged: {
             if (!running)
-                restartTimer.start();
+                restartTimer.start()
         }
     }
 
@@ -221,7 +238,7 @@ Singleton {
         interval: 1000
         onTriggered: {
             if (!watchProc.running)
-                watchProc.running = true;
+                watchProc.running = true
         }
     }
 

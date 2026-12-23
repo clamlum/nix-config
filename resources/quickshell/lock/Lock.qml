@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Wayland
 import Quickshell.Io
@@ -18,8 +19,9 @@ Item {
         id: lock
 
         onLockedChanged: {
+            Services.Notifications.lockVisible = locked
             if (locked) {
-                Services.Notifications.closeCenter()
+                Services.ShellUtils.closeAllMenus()
                 Services.Screencast.cancel()
             }
         }

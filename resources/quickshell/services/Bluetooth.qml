@@ -8,11 +8,10 @@ import Quickshell.Bluetooth as Bluez
 Singleton {
     id: root
 
-    property bool menuOpen: false
-    property string menuOutput: ""
+    readonly property bool menuOpen: ShellUtils.activeMenu === "bluetooth"
     property int sortRevision: 0
+    property bool _revisionQueued: false
     property string pendingConnectAddress: ""
-    property string copiedValue: ""
 
     readonly property var adapter: Bluez.Bluetooth.defaultAdapter
     readonly property bool available: adapter !== null
@@ -22,12 +21,32 @@ Singleton {
     readonly property bool discovering: adapter?.discovering ?? false
     readonly property bool discoverable: adapter?.discoverable ?? false
 
+    function _bumpRevision() {
+        if (root._revisionQueued)
+            return
+        root._revisionQueued = true
+        Qt.callLater(() => {
+            root._revisionQueued = false
+            root.sortRevision += 1
+        })
+    }
+
+    onMenuOpenChanged: {
+        if (menuOpen) {
+            root._bumpRevision()
+        } else {
+            root.pendingConnectAddress = ""
+            stopScan()
+        }
+    }
+
+    // Only build & sort full device list while menu is open
     readonly property var devices: {
         void root.sortRevision
-        if (!adapter || !adapter.devices || !enabled)
+        if (!root.menuOpen || !adapter || !adapter.devices || !enabled)
             return []
 
-        const list = []
+        const keyed = []
         for (const dev of adapter.devices.values) {
             if (!dev)
                 continue
@@ -35,16 +54,15 @@ Singleton {
             const display = displayName(dev)
             if (!isSaved && (!display || looksLikeMac(display)))
                 continue
-            list.push(dev)
+            keyed.push({ dev: dev, rank: deviceRank(dev), name: display })
         }
 
-        list.sort((a, b) => {
-            const rankDiff = deviceRank(b) - deviceRank(a)
-            if (rankDiff !== 0)
-                return rankDiff
-            return displayName(a).localeCompare(displayName(b))
+        keyed.sort((a, b) => {
+            if (b.rank !== a.rank)
+                return b.rank - a.rank
+            return a.name.localeCompare(b.name)
         })
-        return list
+        return keyed.map(x => x.dev)
     }
 
     readonly property var connectedDevices: {
@@ -65,17 +83,8 @@ Singleton {
 
     readonly property string barIcon: enabled ? "" : "󰂲"
 
-    readonly property string activeOutput: {
-        const focused = Compositor.focusedOutput
-        if (focused && Quickshell.screens.some(s => s.name === focused))
-            return focused
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
-    }
-
     function isMenuScreen(screenName) {
-        if (root.menuOutput && Quickshell.screens.some(s => s.name === root.menuOutput))
-            return screenName === root.menuOutput
-        return screenName === root.activeOutput
+        return ShellUtils.isMenuScreen("bluetooth", screenName)
     }
 
     function looksLikeMac(str) {
@@ -161,31 +170,15 @@ Singleton {
     }
 
     function openMenu(outputName) {
-        root.menuOutput = outputName || ""
-        root.menuOpen = true
-        root.sortRevision += 1
-        Notifications.closeCenter()
-        Network.closeMenu()
-        Audio.closeMenu()
+        ShellUtils.openMenu("bluetooth", outputName)
     }
 
     function closeMenu() {
-        root.menuOpen = false
-        root.menuOutput = ""
-        root.pendingConnectAddress = ""
-        stopScan()
+        ShellUtils.closeMenu("bluetooth")
     }
 
     function toggleMenu(outputName) {
-        if (root.menuOpen) {
-            if (outputName && !isMenuScreen(outputName)) {
-                openMenu(outputName)
-            } else {
-                closeMenu()
-            }
-        } else {
-            openMenu(outputName)
-        }
+        ShellUtils.toggleMenu("bluetooth", outputName)
     }
 
     function togglePower() {
@@ -265,27 +258,17 @@ Singleton {
         dev.forget()
     }
 
-    function copyText(value) {
-        if (!value)
-            return
-        copyProcComponent.createObject(root, {
-            command: ["wl-copy", "--", value]
-        })
-        root.copiedValue = value
-        copyResetTimer.restart()
-    }
-
     Connections {
         target: root.adapter ? root.adapter.devices : null
         function onValuesChanged() {
-            root.sortRevision += 1
+            root._bumpRevision()
         }
     }
 
     Connections {
         target: root.adapter
         function onEnabledChanged() {
-            root.sortRevision += 1
+            root._bumpRevision()
             if (root.adapter && !root.adapter.enabled) {
                 scanTimeoutTimer.stop()
             }
@@ -305,15 +288,15 @@ Singleton {
             target: modelData
 
             function onConnectedChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
             }
 
             function onStateChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
             }
 
             function onPairedChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
                 if (modelData && modelData.paired && root.pendingConnectAddress === modelData.address) {
                     root.pendingConnectAddress = ""
                     modelData.trusted = true
@@ -322,18 +305,19 @@ Singleton {
             }
 
             function onBondedChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
             }
 
             function onPairingChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
                 if (modelData && !modelData.pairing && !modelData.paired && root.pendingConnectAddress === modelData.address) {
                     root.pendingConnectAddress = ""
                 }
             }
 
             function onNameChanged() {
-                root.sortRevision += 1
+                if (root.menuOpen)
+                    root._bumpRevision()
             }
         }
     }
@@ -342,20 +326,6 @@ Singleton {
         id: scanTimeoutTimer
         interval: 30000
         onTriggered: root.stopScan()
-    }
-
-    Timer {
-        id: copyResetTimer
-        interval: 1500
-        onTriggered: root.copiedValue = ""
-    }
-
-    Component {
-        id: copyProcComponent
-        Process {
-            running: true
-            onExited: destroy()
-        }
     }
 
     IpcHandler {

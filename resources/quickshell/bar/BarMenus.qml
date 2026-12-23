@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -11,13 +12,6 @@ import "../services" as Services
 Scope {
     id: root
 
-    function closeAllMenus() {
-        Services.Notifications.closeCenter()
-        Services.Network.closeMenu()
-        Services.Bluetooth.closeMenu()
-        Services.Audio.closeMenu()
-    }
-
     Variants {
         model: Quickshell.screens
 
@@ -25,11 +19,10 @@ Scope {
             id: menuWindow
             required property var modelData
 
-            readonly property bool audioOpen: Services.Audio.menuOpen && Services.Audio.isMenuScreen(modelData.name)
-            readonly property bool bluetoothOpen: Services.Bluetooth.menuOpen && Services.Bluetooth.isMenuScreen(modelData.name)
-            readonly property bool networkOpen: Services.Network.menuOpen && Services.Network.isMenuScreen(modelData.name)
-            readonly property bool notificationsOpen: Services.Notifications.centerOpen && Services.Notifications.isCenterScreen(modelData.name)
-
+            readonly property bool audioOpen: Services.Audio.isMenuScreen(modelData.name)
+            readonly property bool bluetoothOpen: Services.Bluetooth.isMenuScreen(modelData.name)
+            readonly property bool networkOpen: Services.Network.isMenuScreen(modelData.name)
+            readonly property bool notificationsOpen: Services.Notifications.isCenterScreen(modelData.name)
             readonly property bool anyOpen: audioOpen || bluetoothOpen || networkOpen || notificationsOpen
 
             screen: modelData
@@ -48,47 +41,38 @@ Scope {
             WlrLayershell.namespace: "quickshell:bar-menu"
             WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-            onVisibleChanged: {
-                if (visible) {
-                    if (audioOpen)
-                        audioMenu.forceActiveFocus()
-                    else if (bluetoothOpen)
-                        bluetoothMenu.forceActiveFocus()
-                    else if (networkOpen)
-                        networkMenu.forceActiveFocus()
-                    else if (notificationsOpen)
-                        notificationCenter.forceActiveFocus()
-                }
-            }
-
             // Transparent click-outside backdrop
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.closeAllMenus()
+                onClicked: Services.ShellUtils.closeAllMenus()
             }
 
-            AudioMenu {
-                id: audioMenu
+            Loader {
                 anchors.fill: parent
-                visible: menuWindow.audioOpen
+                active: menuWindow.audioOpen
+                sourceComponent: AudioMenu {}
+                onLoaded: if (item) item.forceActiveFocus()
             }
 
-            BluetoothMenu {
-                id: bluetoothMenu
+            Loader {
                 anchors.fill: parent
-                visible: menuWindow.bluetoothOpen
+                active: menuWindow.bluetoothOpen
+                sourceComponent: BluetoothMenu {}
+                onLoaded: if (item) item.forceActiveFocus()
             }
 
-            NetworkMenu {
-                id: networkMenu
+            Loader {
                 anchors.fill: parent
-                visible: menuWindow.networkOpen
+                active: menuWindow.networkOpen
+                sourceComponent: NetworkMenu {}
+                onLoaded: if (item) item.forceActiveFocus()
             }
 
-            NotificationCenter {
-                id: notificationCenter
+            Loader {
                 anchors.fill: parent
-                visible: menuWindow.notificationsOpen
+                active: menuWindow.notificationsOpen
+                sourceComponent: NotificationCenter {}
+                onLoaded: if (item) item.forceActiveFocus()
             }
         }
     }

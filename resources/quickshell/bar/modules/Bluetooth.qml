@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -8,7 +9,7 @@ Item {
     property string screenName: ""
 
     readonly property bool available: Services.Bluetooth.available
-    readonly property bool open: Services.Bluetooth.menuOpen && Services.Bluetooth.isMenuScreen(root.screenName)
+    readonly property bool open: Services.Bluetooth.isMenuScreen(root.screenName)
     readonly property bool bluetoothEnabled: Services.Bluetooth.enabled
     readonly property string icon: Services.Bluetooth.barIcon
 
@@ -25,18 +26,17 @@ Item {
     }
 
     visible: available
-
     implicitWidth: available ? 16 : 0
-    implicitHeight: parent ? parent.height : Theme.barHeight
+    implicitHeight: Theme.barHeight
 
     Text {
-        id: bluetooth_status
+        anchors.centerIn: parent
         text: root.icon
         color: root.iconColor
-        font.family: Theme.font
-        scale: 1.5
-        width: parent.width
-        height: parent.height
+        font {
+            family: Theme.font
+            pixelSize: 19
+        }
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

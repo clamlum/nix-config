@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -9,8 +10,7 @@ Item {
 
     readonly property var source: Services.Audio.defaultSource
     readonly property bool muted: Services.Audio.sourceMuted
-    readonly property bool open: Services.Audio.menuOpen
-        && Services.Audio.isMenuScreen(root.screenName)
+    readonly property bool open: Services.Audio.isMenuScreen(root.screenName)
         && Services.Audio.activeTab === "inputs"
 
     readonly property string icon: muted ? "" : ""
@@ -24,16 +24,16 @@ Item {
     }
 
     implicitWidth: 16
-    implicitHeight: parent ? parent.height : Theme.barHeight
+    implicitHeight: Theme.barHeight
 
     Text {
-        id: microphone
-        width: parent.width
-        height: parent.height
+        anchors.centerIn: parent
         text: root.icon
         color: root.iconColor
-        font.family: Theme.font
-        font.pixelSize: 28
+        font {
+            family: Theme.font
+            pixelSize: 28
+        }
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Bluetooth as Bluez
 import "../"
+import "../components"
 import "../services" as Services
 
 Rectangle {
@@ -22,7 +24,7 @@ Rectangle {
     readonly property string devName: Services.Bluetooth.displayName(device)
     readonly property string devAddress: device?.address ?? ""
     readonly property string devType: Services.Bluetooth.deviceTypeLabel(device)
-    readonly property bool addrCopied: devAddress !== "" && Services.Bluetooth.copiedValue === devAddress
+    readonly property bool addrCopied: devAddress !== "" && Services.ShellUtils.copiedValue === devAddress
 
     readonly property string statusBadgeText: {
         if (isConnected)
@@ -70,13 +72,8 @@ Rectangle {
     }
     clip: true
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
-
-    Behavior on border.color {
-        ColorAnimation { duration: 120 }
-    }
+    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on border.color { ColorAnimation { duration: 120 } }
 
     HoverHandler {
         id: rowHover
@@ -101,7 +98,6 @@ Rectangle {
         anchors.rightMargin: 10
         spacing: 10
 
-        // Device icon
         Text {
             Layout.preferredWidth: 24
             Layout.alignment: Qt.AlignVCenter
@@ -117,7 +113,6 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
         }
 
-        // Device name & metadata
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 3
@@ -140,26 +135,11 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
+                StatusBadge {
                     visible: root.statusBadgeText !== ""
-                    implicitWidth: badgeText.implicitWidth + 8
-                    implicitHeight: 16
-                    radius: 0
-                    color: Theme.background
-                    border.width: 1
-                    border.color: root.statusBadgeBorder
-
-                    Text {
-                        id: badgeText
-                        anchors.centerIn: parent
-                        text: root.statusBadgeText
-                        color: root.statusBadgeColor
-                        font {
-                            family: Theme.font
-                            pixelSize: 10
-                            bold: true
-                        }
-                    }
+                    text: root.statusBadgeText
+                    textColor: root.statusBadgeColor
+                    borderColor: root.statusBadgeBorder
                 }
 
                 Item {
@@ -173,7 +153,6 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 6
 
-                // Battery readout (when available)
                 Text {
                     visible: root.hasBattery
                     text: `󰁹 ${root.batteryLevel}%`
@@ -187,7 +166,6 @@ Rectangle {
                     }
                 }
 
-                // Device type
                 Text {
                     visible: root.devType !== ""
                     text: root.hasBattery ? `· ${root.devType}` : root.devType
@@ -198,7 +176,6 @@ Rectangle {
                     }
                 }
 
-                // MAC address (click to copy)
                 Text {
                     visible: root.devAddress !== "" && (!root.hasBattery || root.devType === "")
                     Layout.fillWidth: true
@@ -222,7 +199,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Services.Bluetooth.copyText(root.devAddress)
+                        onClicked: Services.ShellUtils.copyText(root.devAddress)
                     }
                 }
 
@@ -235,78 +212,26 @@ Rectangle {
         }
 
         // Trust toggle button (for paired devices)
-        Rectangle {
+        IconButton {
             visible: root.isPaired && !root.isBusy && !root.isPairing
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
             Layout.alignment: Qt.AlignVCenter
-            radius: 0
-            color: trustMouse.containsMouse ? Theme.muted : Theme.background
-            border.width: 1
-            border.color: root.isTrusted
-                ? Theme.primary
-                : (trustMouse.containsMouse ? Theme.secondary : Theme.muted)
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-            Behavior on border.color { ColorAnimation { duration: 100 } }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰦝"
-                color: root.isTrusted
-                    ? Theme.primary
-                    : (trustMouse.containsMouse ? Theme.text : Theme.textSecondary)
-                font {
-                    family: Theme.font
-                    pixelSize: 14
-                }
-            }
-
-            MouseArea {
-                id: trustMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.device)
-                        Services.Bluetooth.toggleTrust(root.device)
-                }
+            icon: "󰦝"
+            active: root.isTrusted
+            onClicked: {
+                if (root.device)
+                    Services.Bluetooth.toggleTrust(root.device)
             }
         }
 
         // Forget button (for paired devices)
-        Rectangle {
+        IconButton {
             visible: root.isPaired && !root.isBusy && !root.isPairing
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 24
             Layout.alignment: Qt.AlignVCenter
-            radius: 0
-            color: forgetMouse.containsMouse ? Theme.muted : Theme.background
-            border.width: 1
-            border.color: forgetMouse.containsMouse ? Theme.critical : Theme.muted
-
-            Behavior on color { ColorAnimation { duration: 100 } }
-            Behavior on border.color { ColorAnimation { duration: 100 } }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰆴"
-                color: forgetMouse.containsMouse ? Theme.critical : Theme.textSecondary
-                font {
-                    family: Theme.font
-                    pixelSize: 14
-                }
-            }
-
-            MouseArea {
-                id: forgetMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (root.device)
-                        Services.Bluetooth.forgetDevice(root.device)
-                }
+            icon: "󰆴"
+            danger: true
+            onClicked: {
+                if (root.device)
+                    Services.Bluetooth.forgetDevice(root.device)
             }
         }
     }

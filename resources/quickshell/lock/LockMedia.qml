@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../"
@@ -28,6 +29,8 @@ Item {
                 id: art
                 anchors.fill: parent
                 source: Services.Mpris.artUrl
+                sourceSize.width: root.implicitHeight * 2
+                sourceSize.height: root.implicitHeight * 2
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -39,8 +42,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 visible: art.status !== Image.Ready
-                text: Services.Mpris.icon !== "" ? Services.Mpris.icon : ""
-                color: Theme.subtext
+                text: Services.Mpris.icon
+                color: Theme.textSecondary
                 font.pixelSize: 24
             }
         }
@@ -51,22 +54,24 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: Services.Mpris.title || "Nothing playing"
+                text: root.title || "Nothing playing"
                 color: Theme.text
                 font { pixelSize: 15; family: Theme.font; bold: true }
                 elide: Text.ElideRight
             }
+
             Text {
                 Layout.fillWidth: true
-                text: artist
+                text: root.artist
                 color: Theme.textSecondary
                 font { pixelSize: 12; family: Theme.font }
                 elide: Text.ElideRight
                 visible: text !== ""
             }
+
             Text {
                 Layout.fillWidth: true
-                text: album
+                text: root.album
                 color: Theme.textSecondary
                 font { pixelSize: 12; family: Theme.font }
                 elide: Text.ElideRight

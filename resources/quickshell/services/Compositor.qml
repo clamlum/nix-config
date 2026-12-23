@@ -5,22 +5,22 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property string name: Quickshell.env("NIRI_SOCKET") ? "niri"
-        : Quickshell.env("MANGO_INSTANCE_SIGNATURE") ? "mango"
-        : "unknown"
-
-    readonly property var backend: name === "niri" ? Niri
-        : name === "mango" ? Mango
-        : null
-
-    readonly property var workspaces: backend ? backend.workspaces : []
-    readonly property var windows: backend ? backend.windows : []
-    readonly property var focusedWindow: backend ? backend.focusedWindow : null
-    readonly property int focusedWindowId: backend ? backend.focusedWindowId : -1
-    readonly property string focusedOutput: backend ? (backend.focusedOutput || "") : ""
+    readonly property string name: Mango.enabled ? "mango" : "unknown"
+    readonly property var workspaces: Mango.workspaces
+    readonly property var windows: Mango.windows
+    readonly property var focusedWindow: Mango.focusedWindow
+    readonly property int focusedWindowId: Mango.focusedWindowId
+    readonly property string focusedOutput: Mango.focusedOutput
 
     function focusWorkspace(idx) {
-        if (backend)
-            backend.focusWorkspace(idx)
+        Mango.focusWorkspace(idx)
+    }
+
+    function focusWindow(id) {
+        Mango.focusWindow(id)
+    }
+
+    function cycleWorkspace(outputName, delta) {
+        Mango.cycleWorkspace(outputName, delta)
     }
 }

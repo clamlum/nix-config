@@ -169,6 +169,10 @@ in
 
       greeter.scale = "1.6";
 
+      quickshell = {
+        barSmartAutohideOutputs = [ "eDP-1" ];
+      };
+
       boot.loader.systemd-boot.extraFiles = lib.mkForce (
         let
           fw = "firmware/qcom/x1e80100/microsoft/Romulus";

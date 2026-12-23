@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -7,7 +8,7 @@ Item {
 
     property string screenName: ""
 
-    readonly property bool open: Services.Network.menuOpen && Services.Network.isMenuScreen(root.screenName)
+    readonly property bool open: Services.Network.isMenuScreen(root.screenName)
     readonly property bool connected: Services.Network.connected
     readonly property string icon: Services.Network.barIcon
 
@@ -24,16 +25,16 @@ Item {
     }
 
     implicitWidth: 20
-    implicitHeight: parent ? parent.height : Theme.barHeight
+    implicitHeight: Theme.barHeight
 
     Text {
-        id: network_status
+        anchors.centerIn: parent
         text: root.icon
         color: root.iconColor
-        font.family: Theme.font
-        scale: 1.9
-        width: parent.width
-        height: parent.height
+        font {
+            family: Theme.font
+            pixelSize: 24
+        }
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
     }

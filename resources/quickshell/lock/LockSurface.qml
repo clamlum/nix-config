@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Wayland
 import "../"
@@ -16,6 +17,7 @@ WlSessionLockSurface {
         anchors.fill: parent
         lockContext: root.lockContext
         showNotifications: true
+        visible: blankOverlay.opacity < 1
     }
 
     Rectangle {

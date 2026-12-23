@@ -21,6 +21,7 @@ QtObject {
 
     property bool active: Greetd.state !== GreetdState.Inactive
     property bool responseRequired: false
+    property string message: ""
     property string pendingPassword: ""
 
     property FileView dataFile: FileView {
@@ -68,6 +69,7 @@ QtObject {
 
     function tryUnlock(password) {
         if (active) return
+        message = ""
         pendingPassword = password
         save()
         Greetd.createSession(username)
@@ -78,32 +80,34 @@ QtObject {
 
         function onAuthMessage(message, error, responseRequired, echoResponse) {
             root.responseRequired = responseRequired
+            if (error && message)
+                root.message = message
             if (responseRequired) {
-                Greetd.respond(root.pendingPassword)
+                const pw = root.pendingPassword
+                root.pendingPassword = ""
+                Greetd.respond(pw)
                 root.responseRequired = false
             }
         }
 
         function onAuthFailure(message) {
             root.pendingPassword = ""
+            root.message = message || ""
             root.authFailed()
             Greetd.cancelSession()
         }
 
         function onReadyToLaunch() {
+            root.pendingPassword = ""
             Greetd.launch(root.session.command, [], true)
         }
     }
 
-    property Process powerProc: Process {}
-
     function poweroff() {
-        powerProc.command = ["/run/current-system/sw/bin/systemctl", "poweroff"]
-        powerProc.running = true
+        Quickshell.execDetached(["/run/current-system/sw/bin/systemctl", "poweroff"])
     }
 
     function reboot() {
-        powerProc.command = ["/run/current-system/sw/bin/systemctl", "reboot"]
-        powerProc.running = true
+        Quickshell.execDetached(["/run/current-system/sw/bin/systemctl", "reboot"])
     }
 }

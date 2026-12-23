@@ -7,8 +7,7 @@ import Quickshell.Services.Pipewire
 Singleton {
     id: root
 
-    property bool menuOpen: false
-    property string menuOutput: ""
+    readonly property bool menuOpen: ShellUtils.activeMenu === "audio"
     property string activeTab: "clients" // "clients" | "outputs" | "inputs"
 
     readonly property var defaultSink: Pipewire.defaultAudioSink
@@ -33,85 +32,76 @@ Singleton {
         objects: root.trackedAudioNodes
     }
 
-    readonly property var outputs: {
-        const list = []
+    function _collectOutputs() {
+        const keyed = []
         for (const n of Pipewire.nodes.values) {
             if (!n || !n.audio || n.isStream || !n.isSink)
                 continue
             if (isVirtualFilterNode(n) && n !== root.defaultSink)
                 continue
-            list.push(n)
+            keyed.push({ node: n, isDef: n === root.defaultSink ? 1 : 0, title: nodeTitle(n) })
         }
-        list.sort((a, b) => {
-            const aDef = a === root.defaultSink ? 1 : 0
-            const bDef = b === root.defaultSink ? 1 : 0
-            if (aDef !== bDef)
-                return bDef - aDef
-            const nameDiff = nodeTitle(a).localeCompare(nodeTitle(b))
+        keyed.sort((a, b) => {
+            if (a.isDef !== b.isDef)
+                return b.isDef - a.isDef
+            const nameDiff = a.title.localeCompare(b.title)
             if (nameDiff !== 0)
                 return nameDiff
-            return a.id - b.id
+            return a.node.id - b.node.id
         })
-        return list
+        return keyed.map(x => x.node)
     }
 
-    readonly property var inputs: {
-        const list = []
+    function _collectInputs() {
+        const keyed = []
         for (const n of Pipewire.nodes.values) {
             if (!n || !n.audio || n.isStream || n.isSink)
                 continue
             if (isVirtualFilterNode(n) && n !== root.defaultSource)
                 continue
-            list.push(n)
+            keyed.push({ node: n, isDef: n === root.defaultSource ? 1 : 0, title: nodeTitle(n) })
         }
-        list.sort((a, b) => {
-            const aDef = a === root.defaultSource ? 1 : 0
-            const bDef = b === root.defaultSource ? 1 : 0
-            if (aDef !== bDef)
-                return bDef - aDef
-            const nameDiff = nodeTitle(a).localeCompare(nodeTitle(b))
+        keyed.sort((a, b) => {
+            if (a.isDef !== b.isDef)
+                return b.isDef - a.isDef
+            const nameDiff = a.title.localeCompare(b.title)
             if (nameDiff !== 0)
                 return nameDiff
-            return a.id - b.id
+            return a.node.id - b.node.id
         })
-        return list
+        return keyed.map(x => x.node)
     }
 
-    readonly property var clients: {
-        const list = []
+    function _collectClients() {
+        const keyed = []
         for (const n of Pipewire.nodes.values) {
             if (!n || !n.audio || !n.isStream)
                 continue
-            list.push(n)
+            keyed.push({ node: n, isSink: n.isSink, title: nodeTitle(n) })
         }
-        list.sort((a, b) => {
-            // Playback streams before recording streams
+        keyed.sort((a, b) => {
             if (a.isSink !== b.isSink)
                 return a.isSink ? -1 : 1
-            const nameDiff = nodeTitle(a).localeCompare(nodeTitle(b))
+            const nameDiff = a.title.localeCompare(b.title)
             if (nameDiff !== 0)
                 return nameDiff
-            return a.id - b.id
+            return a.node.id - b.node.id
         })
-        return list
+        return keyed.map(x => x.node)
     }
+
+    // Only build & sort full PipeWire lists while the audio menu is open
+    readonly property var outputs: menuOpen ? _collectOutputs() : []
+    readonly property var inputs: menuOpen ? _collectInputs() : []
+    readonly property var clients: menuOpen ? _collectClients() : []
 
     readonly property int sinkLevel: defaultSink?.audio ? Math.round(defaultSink.audio.volume * 100) : 0
     readonly property bool sinkMuted: defaultSink?.audio?.muted ?? false
     readonly property int sourceLevel: defaultSource?.audio ? Math.round(defaultSource.audio.volume * 100) : 0
     readonly property bool sourceMuted: defaultSource?.audio?.muted ?? false
 
-    readonly property string activeOutput: {
-        const focused = Compositor.focusedOutput
-        if (focused && Quickshell.screens.some(s => s.name === focused))
-            return focused
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
-    }
-
     function isMenuScreen(screenName) {
-        if (root.menuOutput && Quickshell.screens.some(s => s.name === root.menuOutput))
-            return screenName === root.menuOutput
-        return screenName === root.activeOutput
+        return ShellUtils.isMenuScreen("audio", screenName)
     }
 
     function isVirtualFilterNode(node) {
@@ -121,7 +111,7 @@ Singleton {
         if (name === "easyeffects_sink" || name === "easyeffects_source" || name.startsWith("ee_"))
             return true
         const props = node.properties || {}
-        if (props["node.link-group"] && (props["node.link-group"].toString().startsWith("ee_")))
+        if (props["node.link-group"] && props["node.link-group"].toString().startsWith("ee_"))
             return true
         return false
     }
@@ -137,25 +127,6 @@ Singleton {
         else if (s.endsWith("-wrapped"))
             s = s.slice(0, -8)
         return s.trim()
-    }
-
-    function resolveIconSource(raw) {
-        if (!raw)
-            return ""
-        const s = raw.toString().trim()
-        if (!s)
-            return ""
-        if (s.startsWith("image://") || s.startsWith("file://") || s.startsWith("qrc://"))
-            return s
-        if (s.startsWith("/"))
-            return "file://" + s
-        return Quickshell.iconPath(s, true) || ""
-    }
-
-    function lookupDesktopEntry(id) {
-        if (!id)
-            return null
-        return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id) || null
     }
 
     function extractAlsaWrapperApp(raw) {
@@ -177,17 +148,17 @@ Singleton {
             const appIsGeneric = !rawApp || genericApps.includes(rawApp.toLowerCase())
 
             if (alsaApp) {
-                const de = lookupDesktopEntry(alsaApp)
+                const de = ShellUtils.lookupDesktopEntry(alsaApp)
                 return (de && de.name) ? de.name : alsaApp
             }
 
             if (appIsGeneric && rawBin) {
-                const de = lookupDesktopEntry(rawBin)
+                const de = ShellUtils.lookupDesktopEntry(rawBin)
                 return (de && de.name) ? de.name : rawBin
             }
 
             if (rawApp) {
-                const de = lookupDesktopEntry(rawApp)
+                const de = ShellUtils.lookupDesktopEntry(rawApp)
                 if (de && de.name)
                     return de.name
                 return rawApp
@@ -242,7 +213,7 @@ Singleton {
             return ""
         const props = node.properties || {}
 
-        const directIcon = resolveIconSource(props["application.icon-name"] || "")
+        const directIcon = ShellUtils.resolveIconSource(props["application.icon-name"] || "")
         if (directIcon)
             return directIcon
 
@@ -254,9 +225,9 @@ Singleton {
         for (const c of candidates) {
             if (!c)
                 continue
-            const de = lookupDesktopEntry(c)
+            const de = ShellUtils.lookupDesktopEntry(c)
             if (de && de.icon) {
-                const resolved = resolveIconSource(de.icon)
+                const resolved = ShellUtils.resolveIconSource(de.icon)
                 if (resolved)
                     return resolved
             }
@@ -304,16 +275,11 @@ Singleton {
     function openMenu(outputName, tab) {
         if (tab === "clients" || tab === "outputs" || tab === "inputs")
             root.activeTab = tab
-        root.menuOutput = outputName || ""
-        root.menuOpen = true
-        Notifications.closeCenter()
-        Network.closeMenu()
-        Bluetooth.closeMenu()
+        ShellUtils.openMenu("audio", outputName)
     }
 
     function closeMenu() {
-        root.menuOpen = false
-        root.menuOutput = ""
+        ShellUtils.closeMenu("audio")
     }
 
     function toggleMenu(outputName, tab) {
@@ -382,9 +348,9 @@ Singleton {
                 source: root.defaultSource ? root.nodeTitle(root.defaultSource) : "",
                 sourceLevel: root.sourceLevel,
                 sourceMuted: root.sourceMuted,
-                clients: root.clients.length,
-                outputs: root.outputs.length,
-                inputs: root.inputs.length
+                clients: root._collectClients().length,
+                outputs: root._collectOutputs().length,
+                inputs: root._collectInputs().length
             })
         }
     }

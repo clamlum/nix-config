@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Networking
 import "../"
+import "../components"
 import "../services" as Services
 
 Rectangle {
@@ -24,9 +26,7 @@ Rectangle {
     readonly property string rowError: (network && Services.Network.errorSsid === network.name)
         ? Services.Network.errorMessage
         : ""
-    readonly property bool ipCopied: ipAddress !== "" && Services.Network.copiedValue === ipAddress
-
-    property bool showPassword: false
+    readonly property bool ipCopied: ipAddress !== "" && Services.ShellUtils.copiedValue === ipAddress
 
     readonly property string statusBadgeText: {
         if (isConnected)
@@ -56,6 +56,14 @@ Rectangle {
         return Theme.muted
     }
 
+    function submitPassword() {
+        if (root.network && passwordField.text.length > 0) {
+            const pw = passwordField.text
+            passwordField.clear()
+            Services.Network.connectWithPassword(root.network, pw)
+        }
+    }
+
     width: cardWidth
     implicitWidth: cardWidth
     implicitHeight: contentCol.implicitHeight + 16
@@ -74,21 +82,14 @@ Rectangle {
     }
     clip: true
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
-
-    Behavior on border.color {
-        ColorAnimation { duration: 120 }
-    }
+    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on border.color { ColorAnimation { duration: 120 } }
 
     onPromptingChanged: {
+        passwordField.showPassword = false
+        passwordField.clear()
         if (prompting) {
-            showPassword = false
-            passwordInput.text = ""
-            Qt.callLater(() => passwordInput.forceActiveFocus())
-        } else {
-            passwordInput.text = ""
+            Qt.callLater(() => passwordField.focusInput())
         }
     }
 
@@ -125,7 +126,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 10
 
-            // Signal icon
             Text {
                 Layout.preferredWidth: 24
                 Layout.alignment: Qt.AlignVCenter
@@ -141,9 +141,7 @@ Rectangle {
                 verticalAlignment: Text.AlignVCenter
             }
 
-            // SSID & metadata
             ColumnLayout {
-                id: infoCol
                 Layout.fillWidth: true
                 spacing: 3
 
@@ -165,27 +163,11 @@ Rectangle {
                         }
                     }
 
-                    Rectangle {
-                        id: statusBadge
+                    StatusBadge {
                         visible: root.statusBadgeText !== ""
-                        implicitWidth: badgeText.implicitWidth + 8
-                        implicitHeight: 16
-                        radius: 0
-                        color: Theme.background
-                        border.width: 1
-                        border.color: root.statusBadgeBorder
-
-                        Text {
-                            id: badgeText
-                            anchors.centerIn: parent
-                            text: root.statusBadgeText
-                            color: root.statusBadgeColor
-                            font {
-                                family: Theme.font
-                                pixelSize: 10
-                                bold: true
-                            }
-                        }
+                        text: root.statusBadgeText
+                        textColor: root.statusBadgeColor
+                        borderColor: root.statusBadgeBorder
                     }
 
                     Item {
@@ -230,7 +212,7 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Services.Network.copyText(root.ipAddress)
+                            onClicked: Services.ShellUtils.copyText(root.ipAddress)
                         }
                     }
 
@@ -242,39 +224,14 @@ Rectangle {
                 }
             }
 
-            // Forget button (for saved networks)
-            Rectangle {
+            IconButton {
                 visible: root.isKnown && !root.isBusy
-                Layout.preferredWidth: 24
-                Layout.preferredHeight: 24
                 Layout.alignment: Qt.AlignVCenter
-                radius: 0
-                color: forgetMouse.containsMouse ? Theme.muted : Theme.background
-                border.width: 1
-                border.color: forgetMouse.containsMouse ? Theme.critical : Theme.muted
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-                Behavior on border.color { ColorAnimation { duration: 100 } }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰆴"
-                    color: forgetMouse.containsMouse ? Theme.critical : Theme.textSecondary
-                    font {
-                        family: Theme.font
-                        pixelSize: 14
-                    }
-                }
-
-                MouseArea {
-                    id: forgetMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.network)
-                            Services.Network.forgetNetwork(root.network)
-                    }
+                icon: "󰆴"
+                danger: true
+                onClicked: {
+                    if (root.network)
+                        Services.Network.forgetNetwork(root.network)
                 }
             }
         }
@@ -320,164 +277,34 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 6
 
-                Rectangle {
+                PasswordField {
+                    id: passwordField
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 28
-                    radius: 0
-                    color: Theme.background
-                    border.width: 1
-                    border.color: passwordInput.activeFocus ? Theme.primary : Theme.muted
-                    clip: true
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 6
-                        anchors.rightMargin: 4
-                        spacing: 4
-
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: passwordInput.text.length === 0
-                                text: "Enter password..."
-                                color: Theme.inactive
-                                font {
-                                    family: Theme.font
-                                    pixelSize: 11
-                                }
-                            }
-
-                            TextInput {
-                                id: passwordInput
-                                anchors.fill: parent
-                                verticalAlignment: TextInput.AlignVCenter
-                                echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
-                                color: Theme.text
-                                selectionColor: Theme.primary
-                                selectedTextColor: Theme.background
-                                clip: true
-                                font {
-                                    family: Theme.font
-                                    pixelSize: 11
-                                }
-
-                                onAccepted: {
-                                    if (root.network && text.length > 0) {
-                                        const pw = text
-                                        text = ""
-                                        Services.Network.connectWithPassword(root.network, pw)
-                                    }
-                                }
-
-                                Keys.onEscapePressed: event => {
-                                    text = ""
-                                    Services.Network.cancelPasswordPrompt()
-                                    event.accepted = true
-                                }
-                            }
-                        }
-
-                        // Toggle password visibility
-                        Item {
-                            Layout.preferredWidth: 20
-                            Layout.preferredHeight: 20
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: root.showPassword ? "󰈉" : "󰈈"
-                                color: eyeMouse.containsMouse ? Theme.text : Theme.textSecondary
-                                font {
-                                    family: Theme.font
-                                    pixelSize: 13
-                                }
-                            }
-
-                            MouseArea {
-                                id: eyeMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.showPassword = !root.showPassword
-                            }
-                        }
+                    onAccepted: root.submitPassword()
+                    onEscapePressed: {
+                        clear()
+                        Services.Network.cancelPasswordPrompt()
                     }
                 }
 
-                // Join button
-                Rectangle {
-                    id: joinBtn
-                    readonly property bool canJoin: passwordInput.text.length > 0
-
-                    implicitWidth: joinLabel.implicitWidth + 14
-                    implicitHeight: 28
-                    radius: 0
-                    opacity: canJoin ? 1.0 : 0.45
-                    color: canJoin
-                        ? (joinMouse.containsMouse ? Theme.secondary : Theme.primary)
-                        : Theme.background
-                    border.width: 1
-                    border.color: canJoin ? Theme.primary : Theme.muted
-
-                    Text {
-                        id: joinLabel
-                        anchors.centerIn: parent
-                        text: "Join"
-                        color: joinBtn.canJoin ? Theme.background : Theme.textSecondary
-                        font {
-                            family: Theme.font
-                            pixelSize: 11
-                            bold: true
-                        }
-                    }
-
-                    MouseArea {
-                        id: joinMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        enabled: joinBtn.canJoin
-                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                        onClicked: {
-                            if (root.network && passwordInput.text.length > 0) {
-                                const pw = passwordInput.text
-                                passwordInput.text = ""
-                                Services.Network.connectWithPassword(root.network, pw)
-                            }
-                        }
-                    }
+                ActionButton {
+                    text: "Join"
+                    primary: true
+                    enabled: passwordField.text.length > 0
+                    buttonHeight: 28
+                    horizontalPadding: 14
+                    onClicked: root.submitPassword()
                 }
 
-                // Cancel prompt button
-                Rectangle {
-                    Layout.preferredWidth: 26
-                    Layout.preferredHeight: 28
-                    radius: 0
-                    color: cancelPromptMouse.containsMouse ? Theme.muted : Theme.background
-                    border.width: 1
-                    border.color: cancelPromptMouse.containsMouse ? Theme.secondary : Theme.muted
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "×"
-                        color: cancelPromptMouse.containsMouse ? Theme.text : Theme.textSecondary
-                        font {
-                            family: Theme.font
-                            pixelSize: 15
-                            bold: true
-                        }
-                    }
-
-                    MouseArea {
-                        id: cancelPromptMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            passwordInput.text = ""
-                            Services.Network.cancelPasswordPrompt()
-                        }
+                IconButton {
+                    icon: "×"
+                    bold: true
+                    buttonWidth: 26
+                    buttonHeight: 28
+                    iconSize: 15
+                    onClicked: {
+                        passwordField.clear()
+                        Services.Network.cancelPasswordPrompt()
                     }
                 }
             }

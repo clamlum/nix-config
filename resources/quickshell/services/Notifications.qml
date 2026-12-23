@@ -9,8 +9,8 @@ Singleton {
     id: root
 
     property bool dnd: false
-    property bool centerOpen: false
-    property string centerOutput: ""
+    property bool lockVisible: false
+    readonly property bool centerOpen: ShellUtils.activeMenu === "notifications"
     property var entries: []
     property int clockTick: 0
 
@@ -20,25 +20,22 @@ Singleton {
 
     readonly property int count: entries.length
     readonly property int unreadCount: entries.filter(e => e && !e.read).length
-    readonly property bool hasReplyingPopup: popups.some(e => e && e.replying)
 
-    readonly property string activeOutput: {
-        const focused = Compositor.focusedOutput
-        if (focused && Quickshell.screens.some(s => s.name === focused))
-            return focused
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
+    onCenterOpenChanged: {
+        if (centerOpen) {
+            dismissAllPopups()
+            markAllRead()
+        }
     }
 
     function isTargetScreen(screenName) {
         if (Config.notificationOutputs.length > 0)
             return Config.notificationOutputs.includes(screenName)
-        return screenName === activeOutput
+        return screenName === ShellUtils.activeOutput
     }
 
     function isCenterScreen(screenName) {
-        if (root.centerOutput && Quickshell.screens.some(s => s.name === root.centerOutput))
-            return screenName === root.centerOutput
-        return isTargetScreen(screenName)
+        return ShellUtils.isMenuScreen("notifications", screenName)
     }
 
     NotificationServer {
@@ -73,8 +70,11 @@ Singleton {
             property bool replying: false
             property int timeoutMs: 0
             property int remainingMs: 0
+            property real _timerStartedAt: 0
             property real timestamp: Date.now()
             property bool closing: false
+
+            readonly property bool timerActive: popup && timeoutMs > 0 && remainingMs > 0 && !hovered && !replying
 
             readonly property string appName: notification?.appName || ""
             readonly property string appIcon: notification?.appIcon || ""
@@ -90,9 +90,28 @@ Singleton {
             readonly property bool resident: notification?.resident ?? false
             readonly property string category: (notification?.hints?.category ?? "").toString()
 
-            readonly property real progress: timeoutMs > 0
-                ? Math.max(0, Math.min(1, remainingMs / timeoutMs))
-                : 0
+            onTimerActiveChanged: {
+                if (timerActive) {
+                    entry._timerStartedAt = Date.now()
+                    expireTimer.interval = Math.max(1, entry.remainingMs)
+                    expireTimer.restart()
+                } else {
+                    if (expireTimer.running && entry._timerStartedAt > 0) {
+                        const elapsed = Date.now() - entry._timerStartedAt
+                        entry.remainingMs = Math.max(0, entry.remainingMs - elapsed)
+                    }
+                    entry._timerStartedAt = 0
+                    expireTimer.stop()
+                }
+            }
+
+            Component.onCompleted: {
+                if (timerActive) {
+                    entry._timerStartedAt = Date.now()
+                    expireTimer.interval = Math.max(1, entry.remainingMs)
+                    expireTimer.start()
+                }
+            }
 
             property Connections notifConnections: Connections {
                 target: entry.notification
@@ -104,14 +123,12 @@ Singleton {
             }
 
             property Timer expireTimer: Timer {
-                interval: 50
-                repeat: true
-                running: entry.popup && entry.timeoutMs > 0 && !entry.hovered && !entry.replying
+                id: expireTimer
+                repeat: false
                 onTriggered: {
-                    entry.remainingMs = Math.max(0, entry.remainingMs - interval)
-                    if (entry.remainingMs <= 0) {
-                        root.expirePopup(entry)
-                    }
+                    entry.remainingMs = 0
+                    entry._timerStartedAt = 0
+                    root.expirePopup(entry)
                 }
             }
         }
@@ -121,7 +138,7 @@ Singleton {
         id: relativeClock
         interval: 30000
         repeat: true
-        running: root.centerOpen || root.popups.length > 0 || root.count > 0
+        running: root.centerOpen || root.popups.length > 0 || (root.lockVisible && root.count > 0)
         onTriggered: root.clockTick += 1
     }
 
@@ -174,7 +191,6 @@ Singleton {
         const isCritical = notification.urgency === NotificationUrgency.Critical
         const shouldPopup = !root.centerOpen && (!root.dnd || isCritical)
 
-        // Replace matching notification ID or grouped category (e.g. mpd)
         const toDestroy = []
         const kept = root.entries.filter(e => {
             if (!e)
@@ -204,7 +220,6 @@ Singleton {
 
         let next = [entry, ...kept]
 
-        // Enforce maximum history size (drop oldest non-popup entries first)
         const maxHistory = Math.max(1, Config.notificationMaxHistory)
         while (next.length > maxHistory) {
             let dropIdx = -1
@@ -301,18 +316,19 @@ Singleton {
         if (entry.isTransient) {
             removeEntry(entry, true, true)
         } else {
-            // Reassign array so bindings on popups re-evaluate immediately
             root.entries = root.entries.slice()
         }
     }
 
     function dismissAllPopups() {
         const toDrop = []
+        let changed = false
         for (const e of root.entries) {
             if (e && e.popup) {
                 e.popup = false
                 e.hovered = false
                 e.replying = false
+                changed = true
                 if (e.isTransient)
                     toDrop.push(e)
             }
@@ -327,7 +343,7 @@ Singleton {
             for (const e of toDrop) {
                 Qt.callLater(() => e.destroy())
             }
-        } else {
+        } else if (changed) {
             root.entries = root.entries.slice()
         }
     }
@@ -405,55 +421,27 @@ Singleton {
     }
 
     function openCenter(outputName) {
-        root.centerOutput = outputName || ""
-        root.centerOpen = true
-        Network.closeMenu()
-        Bluetooth.closeMenu()
-        Audio.closeMenu()
-        dismissAllPopups()
-        markAllRead()
+        ShellUtils.openMenu("notifications", outputName)
     }
 
     function closeCenter() {
-        root.centerOpen = false
-        root.centerOutput = ""
+        ShellUtils.closeMenu("notifications")
     }
 
     function toggleCenter(outputName) {
-        if (root.centerOpen) {
-            if (outputName && !isCenterScreen(outputName)) {
-                openCenter(outputName)
-            } else {
-                closeCenter()
-            }
-        } else {
-            openCenter(outputName)
-        }
-    }
-
-    function resolveIconSource(raw) {
-        if (!raw)
-            return ""
-        const s = raw.toString().trim()
-        if (!s)
-            return ""
-        if (s.startsWith("image://") || s.startsWith("file://") || s.startsWith("qrc://"))
-            return s
-        if (s.startsWith("/"))
-            return "file://" + s
-        return Quickshell.iconPath(s, true) || ""
+        ShellUtils.toggleMenu("notifications", outputName)
     }
 
     function resolveAppIcon(entry) {
         if (!entry)
             return ""
-        const direct = resolveIconSource(entry.appIcon)
+        const direct = ShellUtils.resolveIconSource(entry.appIcon)
         if (direct)
             return direct
         if (entry.desktopEntry) {
-            const de = DesktopEntries.byId(entry.desktopEntry) || DesktopEntries.heuristicLookup(entry.desktopEntry)
+            const de = ShellUtils.lookupDesktopEntry(entry.desktopEntry)
             if (de && de.icon) {
-                const resolved = resolveIconSource(de.icon)
+                const resolved = ShellUtils.resolveIconSource(de.icon)
                 if (resolved)
                     return resolved
             }
@@ -461,7 +449,7 @@ Singleton {
         if (entry.appName) {
             const de = DesktopEntries.heuristicLookup(entry.appName)
             if (de && de.icon) {
-                const resolved = resolveIconSource(de.icon)
+                const resolved = ShellUtils.resolveIconSource(de.icon)
                 if (resolved)
                     return resolved
             }
@@ -472,7 +460,7 @@ Singleton {
     function resolveImage(entry) {
         if (!entry)
             return ""
-        return resolveIconSource(entry.image)
+        return ShellUtils.resolveIconSource(entry.image)
     }
 
     function formatRelativeTime(ts, _tick) {

@@ -19,6 +19,6 @@ ShellRoot {
     BarMenus {}
     Crosshair {}
     Lock {}
-    Notifications {}
+    NotificationPopups {}
     ScreencastPicker {}
 }

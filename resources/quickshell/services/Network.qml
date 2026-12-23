@@ -8,8 +8,7 @@ import Quickshell.Networking
 Singleton {
     id: root
 
-    property bool menuOpen: false
-    property string menuOutput: ""
+    readonly property bool menuOpen: ShellUtils.activeMenu === "network"
 
     property bool rescanning: false
     property string promptingSsid: ""
@@ -17,8 +16,8 @@ Singleton {
     property string errorSsid: ""
     property bool hiddenFormOpen: false
     property bool hiddenConnecting: false
-    property string copiedValue: ""
     property int sortRevision: 0
+    property bool _revisionQueued: false
 
     // Map of device interface name -> { ip, gateway, connection }
     property var deviceInfo: ({})
@@ -29,6 +28,32 @@ Singleton {
     property bool wgBusy: false
     property var nmVpns: []
     property var busyVpns: ({})
+
+    function _bumpRevision() {
+        if (root._revisionQueued)
+            return
+        root._revisionQueued = true
+        Qt.callLater(() => {
+            root._revisionQueued = false
+            root.sortRevision += 1
+        })
+    }
+
+    onMenuOpenChanged: {
+        if (menuOpen) {
+            root.clearError()
+            syncScannerState()
+            refreshDetails()
+            if (root.wifiAvailable && root.wifiEnabled && root.wifiHardwareEnabled) {
+                rescanWifi()
+            }
+        } else {
+            root.promptingSsid = ""
+            root.hiddenFormOpen = false
+            root.clearError()
+            syncScannerState()
+        }
+    }
 
     readonly property var allDevices: Networking.devices.values
     readonly property var wiredDevices: allDevices.filter(d => d && d.type === DeviceType.Wired)
@@ -96,9 +121,10 @@ Singleton {
         return "󰌙"
     }
 
+    // Only deduplicate & sort the full Wi-Fi list while the menu is open
     readonly property var wifiNetworks: {
         void root.sortRevision
-        if (!wifiDevice || !wifiDevice.networks || !wifiEnabled)
+        if (!root.menuOpen || !wifiDevice || !wifiDevice.networks || !wifiEnabled)
             return []
 
         const bySsid = new Map()
@@ -110,7 +136,6 @@ Singleton {
                 bySsid.set(net.name, net)
                 continue
             }
-            // Prefer connected, then connecting, then known, then stronger signal
             const prevRank = networkRank(prev)
             const nextRank = networkRank(net)
             if (nextRank > prevRank || (nextRank === prevRank && net.signalStrength > prev.signalStrength)) {
@@ -133,13 +158,6 @@ Singleton {
 
     readonly property bool hasVpns: wgAvailable || nmVpns.length > 0
 
-    readonly property string activeOutput: {
-        const focused = Compositor.focusedOutput
-        if (focused && Quickshell.screens.some(s => s.name === focused))
-            return focused
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
-    }
-
     function networkRank(net) {
         if (!net)
             return 0
@@ -153,9 +171,7 @@ Singleton {
     }
 
     function isMenuScreen(screenName) {
-        if (root.menuOutput && Quickshell.screens.some(s => s.name === root.menuOutput))
-            return screenName === root.menuOutput
-        return screenName === root.activeOutput
+        return ShellUtils.isMenuScreen("network", screenName)
     }
 
     function isOpenSecurity(sec) {
@@ -263,38 +279,15 @@ Singleton {
     }
 
     function openMenu(outputName) {
-        root.menuOutput = outputName || ""
-        root.menuOpen = true
-        root.clearError()
-        Notifications.closeCenter()
-        Bluetooth.closeMenu()
-        Audio.closeMenu()
-        syncScannerState()
-        refreshDetails()
-        if (root.wifiAvailable && root.wifiEnabled && root.wifiHardwareEnabled) {
-            rescanWifi()
-        }
+        ShellUtils.openMenu("network", outputName)
     }
 
     function closeMenu() {
-        root.menuOpen = false
-        root.menuOutput = ""
-        root.promptingSsid = ""
-        root.hiddenFormOpen = false
-        root.clearError()
-        syncScannerState()
+        ShellUtils.closeMenu("network")
     }
 
     function toggleMenu(outputName) {
-        if (root.menuOpen) {
-            if (outputName && !isMenuScreen(outputName)) {
-                openMenu(outputName)
-            } else {
-                closeMenu()
-            }
-        } else {
-            openMenu(outputName)
-        }
+        ShellUtils.toggleMenu("network", outputName)
     }
 
     function toggleWifi() {
@@ -454,16 +447,6 @@ Singleton {
         })
     }
 
-    function copyText(value) {
-        if (!value)
-            return
-        copyProcComponent.createObject(root, {
-            command: ["wl-copy", "--", value]
-        })
-        root.copiedValue = value
-        copyResetTimer.restart()
-    }
-
     function refreshDetails() {
         if (!deviceInfoProc.running)
             deviceInfoProc.running = true
@@ -512,7 +495,6 @@ Singleton {
         for (const line of lines) {
             if (!line)
                 continue
-            // Unescape nmcli -t escaped colons by splitting on unescaped ':'
             const parts = []
             let cur = ""
             for (let i = 0; i < line.length; i++) {
@@ -557,23 +539,22 @@ Singleton {
         })
     }
 
-    // Track Wi-Fi networks list & per-network state/failures
     Connections {
         target: root.wifiDevice ? root.wifiDevice.networks : null
         function onValuesChanged() {
-            root.sortRevision += 1
+            root._bumpRevision()
         }
     }
 
     Connections {
         target: root.wifiDevice
         function onConnectedChanged() {
-            root.sortRevision += 1
+            root._bumpRevision()
             if (root.menuOpen)
                 root.refreshDetails()
         }
         function onStateChanged() {
-            root.sortRevision += 1
+            root._bumpRevision()
             if (root.menuOpen)
                 root.refreshDetails()
         }
@@ -595,7 +576,7 @@ Singleton {
         target: Networking
         function onWifiEnabledChanged() {
             root.syncScannerState()
-            root.sortRevision += 1
+            root._bumpRevision()
             if (root.menuOpen && Networking.wifiEnabled) {
                 root.rescanWifi()
             }
@@ -610,7 +591,7 @@ Singleton {
             target: modelData
 
             function onConnectedChanged() {
-                root.sortRevision += 1
+                root._bumpRevision()
                 if (modelData && modelData.connected) {
                     if (root.promptingSsid === modelData.name)
                         root.promptingSsid = ""
@@ -622,11 +603,13 @@ Singleton {
             }
 
             function onStateChanged() {
-                root.sortRevision += 1
+                if (root.menuOpen || (modelData && modelData.connected))
+                    root._bumpRevision()
             }
 
             function onKnownChanged() {
-                root.sortRevision += 1
+                if (root.menuOpen)
+                    root._bumpRevision()
             }
 
             function onConnectionFailed(reason) {
@@ -651,18 +634,12 @@ Singleton {
         onTriggered: root.refreshDetails()
     }
 
-    Timer {
-        id: copyResetTimer
-        interval: 1500
-        onTriggered: root.copiedValue = ""
-    }
-
     Process {
         id: rescanProc
         command: ["nmcli", "device", "wifi", "rescan"]
         onExited: {
             root.rescanning = false
-            root.sortRevision += 1
+            root._bumpRevision()
         }
     }
 
@@ -790,14 +767,6 @@ Singleton {
                     root.refreshDetails()
                 destroy()
             }
-        }
-    }
-
-    Component {
-        id: copyProcComponent
-        Process {
-            running: true
-            onExited: destroy()
         }
     }
 

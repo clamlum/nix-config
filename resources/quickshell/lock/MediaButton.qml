@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../"
 
@@ -5,7 +6,7 @@ Item {
     id: root
     property string icon: ""
     property int size: 16
-    signal clicked
+    signal clicked()
 
     implicitWidth: size + 12
     implicitHeight: size + 12
@@ -13,7 +14,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.icon
-        color: mouse.containsMouse ? Theme.accent : Theme.text
+        color: mouse.containsMouse ? Theme.primary : Theme.text
         font.pixelSize: root.size
     }
 

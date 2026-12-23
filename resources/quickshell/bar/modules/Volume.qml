@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -10,8 +11,7 @@ Item {
     readonly property var sink: Services.Audio.defaultSink
     readonly property int level: Services.Audio.sinkLevel
     readonly property bool muted: Services.Audio.sinkMuted
-    readonly property bool open: Services.Audio.menuOpen
-        && Services.Audio.isMenuScreen(root.screenName)
+    readonly property bool open: Services.Audio.isMenuScreen(root.screenName)
         && Services.Audio.activeTab !== "inputs"
 
     readonly property string icon: {
@@ -32,45 +32,39 @@ Item {
         return Theme.text
     }
 
-    readonly property var oversizedIcons: ["󰸈", "󰖁"]
-    readonly property real iconScaleCorrection: oversizedIcons.includes(icon) ? 0.8 : 1.0
+    readonly property bool isOversizedIcon: icon === "󰸈" || icon === "󰖁"
 
-    implicitWidth: level >= 100 ? 40 : level <= 9 ? 24 : 31
-    implicitHeight: parent ? parent.height : Theme.barHeight
+    implicitWidth: contentRow.implicitWidth
+    implicitHeight: Theme.barHeight
 
-    Text {
-        id: iconText
-        width: 12
-        height: parent.height
-        anchors.left: parent.left
+    Row {
+        id: contentRow
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 0
-        text: root.icon
-        color: root.contentColor
-        font.family: Theme.font
-        scale: 2.25 * root.iconScaleCorrection
-        transformOrigin: Item.Center
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-    }
+        spacing: 4
 
-    Text {
-        id: levelText
-        width: root.level >= 100 ? 24 : root.level <= 9 ? 8 : 16
-        height: parent.height
-        anchors.left: iconText.right
-        anchors.leftMargin: 6
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 1
-        text: root.level
-        color: root.contentColor
-        font {
-            family: Theme.font
-            pixelSize: Theme.fontSize
-            bold: true
+        Text {
+            width: 18
+            text: root.icon
+            color: root.contentColor
+            font {
+                family: Theme.font
+                pixelSize: root.isOversizedIcon ? 24 : 29
+            }
+            horizontalAlignment: Text.AlignHCenter
+            anchors.verticalCenter: parent.verticalCenter
         }
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+
+        Text {
+            text: String(root.level)
+            color: root.contentColor
+            font {
+                family: Theme.font
+                pixelSize: Theme.fontSize
+                bold: true
+            }
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 1
+        }
     }
 
     MouseArea {

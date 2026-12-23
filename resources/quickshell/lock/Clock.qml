@@ -1,11 +1,18 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import "../"
 
 Item {
     id: root
 
-    property string time: Qt.formatDateTime(new Date(), "hh:mm AP").split(" ")[0]
-    property string date: Qt.formatDateTime(new Date(), "ddd MMM dd")
+    SystemClock {
+        id: systemClock
+        precision: SystemClock.Minutes
+    }
+
+    readonly property string time: Qt.formatDateTime(systemClock.date, "hh:mm AP").split(" ")[0]
+    readonly property string date: Qt.formatDateTime(systemClock.date, "ddd MMM dd")
 
     implicitWidth: Math.max(timeText.implicitWidth, dateText.implicitWidth)
     implicitHeight: column.height
@@ -26,6 +33,7 @@ Item {
                 bold: true
             }
         }
+
         Text {
             id: dateText
             text: root.date

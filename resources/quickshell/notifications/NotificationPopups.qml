@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -80,7 +81,7 @@ Scope {
                 }
 
                 Repeater {
-                    model: Services.Notifications.popups
+                    model: popupWindow.visible ? Services.Notifications.popups : []
 
                     delegate: NotificationCard {
                         required property var modelData

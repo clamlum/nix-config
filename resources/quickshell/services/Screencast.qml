@@ -26,54 +26,26 @@ Singleton {
     readonly property bool hasMonitors: outputs.length > 0
     readonly property bool hasWindows: toplevels.length > 0
 
-    readonly property string activeOutput: {
-        const focused = Compositor.focusedOutput
-        if (focused && Quickshell.screens.some(s => s.name === focused))
-            return focused
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
-    }
-
     function isTargetScreen(screenName) {
-        if (root.targetOutput && Quickshell.screens.some(s => s.name === root.targetOutput))
-            return screenName === root.targetOutput
-        return screenName === root.activeOutput
-    }
-
-    function resolveIconSource(raw) {
-        if (!raw)
-            return ""
-        const s = raw.toString().trim()
-        if (!s)
-            return ""
-        if (s.startsWith("image://") || s.startsWith("file://") || s.startsWith("qrc://"))
-            return s
-        if (s.startsWith("/"))
-            return "file://" + s
-        return Quickshell.iconPath(s, true) || ""
-    }
-
-    function lookupDesktopEntry(id) {
-        if (!id)
-            return null
-        return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id) || null
+        return ShellUtils.isTargetScreen(root.targetOutput, screenName)
     }
 
     function resolveAppIcon(id) {
         if (!id)
             return ""
-        const de = lookupDesktopEntry(id)
+        const de = ShellUtils.lookupDesktopEntry(id)
         if (de && de.icon) {
-            const resolved = resolveIconSource(de.icon)
+            const resolved = ShellUtils.resolveIconSource(de.icon)
             if (resolved)
                 return resolved
         }
-        return resolveIconSource(id)
+        return ShellUtils.resolveIconSource(id)
     }
 
     function resolveAppName(id) {
         if (!id)
             return "An application"
-        const de = lookupDesktopEntry(id)
+        const de = ShellUtils.lookupDesktopEntry(id)
         if (de && de.name)
             return de.name
         return id
@@ -82,13 +54,11 @@ Singleton {
     function sendResponse(fifoPath, payload) {
         if (!fifoPath)
             return
-        writeProcComponent.createObject(root, {
-            command: [
-                "timeout", "2", "sh", "-c",
-                "[ -p \"$2\" ] && printf '%s' \"$1\" > \"$2\"",
-                "sh", payload, fifoPath
-            ]
-        })
+        Quickshell.execDetached([
+            "timeout", "2", "sh", "-c",
+            "[ -p \"$2\" ] && printf '%s' \"$1\" > \"$2\"",
+            "sh", payload, fifoPath
+        ])
     }
 
     function openRequest(requestPath, respPath) {
@@ -192,7 +162,7 @@ Singleton {
         root.outputs = parsedOutputs
         root.toplevels = parsedToplevels
         root.rememberChoice = reqPersist > 0 && Config.screencastDefaultRemember
-        root.targetOutput = root.activeOutput
+        root.targetOutput = ShellUtils.activeOutput
         root.active = true
     }
 
@@ -216,14 +186,6 @@ Singleton {
         root.active = false
         if (fifo)
             sendResponse(fifo, "")
-    }
-
-    Component {
-        id: writeProcComponent
-        Process {
-            running: true
-            onExited: destroy()
-        }
     }
 
     Component {

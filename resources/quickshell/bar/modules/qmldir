@@ -1,5 +1,3 @@
-module bar
-
 BarBattery 1.0 BarBattery.qml
 BarMedia 1.0 BarMedia.qml
 BarNotifications 1.0 BarNotifications.qml

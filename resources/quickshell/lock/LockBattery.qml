@@ -1,26 +1,26 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../"
 import "../services" as Services
 
 Item {
     id: root
-    property int level: Services.Battery.level
-    property string icon: Services.Battery.icon
+    readonly property int level: Services.Battery.level
+    readonly property string icon: Services.Battery.icon
 
-    implicitWidth: Math.max(iconText.implicitWidth, levelText.implicitWidth)
-    implicitHeight: row.height
+    implicitWidth: row.implicitWidth
+    implicitHeight: row.implicitHeight
 
     visible: Services.Battery.available
 
     Row {
         id: row
-        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.centerIn: parent
         spacing: 4
 
         Text {
-            id: iconText
             text: root.icon
-            color: Theme.text
+            color: Services.Battery.pluggedIn ? Theme.primary : (root.level <= 15 ? Theme.critical : Theme.text)
             anchors.verticalCenter: parent.verticalCenter
             font {
                 family: Theme.font
@@ -30,8 +30,7 @@ Item {
         }
 
         Text {
-            id: levelText
-            text: root.level
+            text: String(root.level)
             color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
             font {

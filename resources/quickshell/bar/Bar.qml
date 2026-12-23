@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
@@ -20,24 +21,8 @@ PanelWindow {
         ? Services.Compositor.windows.some(w => w.workspace_id === activeWorkspace.id)
         : false
 
-    readonly property bool anyMenuOpen:
-        Services.Notifications.centerOpen
-        || Services.Network.menuOpen
-        || Services.Bluetooth.menuOpen
-        || Services.Audio.menuOpen
-
-    readonly property bool keepRevealed:
-        (Services.Notifications.centerOpen && Services.Notifications.isCenterScreen(root.screen.name))
-        || (Services.Network.menuOpen && Services.Network.isMenuScreen(root.screen.name))
-        || (Services.Bluetooth.menuOpen && Services.Bluetooth.isMenuScreen(root.screen.name))
-        || (Services.Audio.menuOpen && Services.Audio.isMenuScreen(root.screen.name))
-
-    function closeAllMenus() {
-        Services.Notifications.closeCenter()
-        Services.Network.closeMenu()
-        Services.Bluetooth.closeMenu()
-        Services.Audio.closeMenu()
-    }
+    readonly property bool anyMenuOpen: Services.ShellUtils.anyMenuOpen
+    readonly property bool keepRevealed: Services.ShellUtils.keepBarRevealed(root.screen.name)
 
     property bool autohide: fullAutohide || (smartAutohide && hasWindow)
     property bool revealed: !autohide || keepRevealed
@@ -104,19 +89,14 @@ PanelWindow {
         }
     }
 
-    Rectangle {
-        id: barBackground
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: parent.height
-        color: Theme.background
-
-        y: root.revealed ? 0 : (root.bottom ? height : -height)
-        Behavior on y {
-            NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
-        }
+    component Divider: Rectangle {
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 20
+        Layout.alignment: Qt.AlignVCenter
+        color: Theme.muted
     }
 
+    // Single sliding container for background + content
     Item {
         id: barSlider
         anchors.left: parent.left
@@ -128,6 +108,11 @@ PanelWindow {
             NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
         }
 
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.background
+        }
+
         HoverHandler {
             id: contentHover
             enabled: root.autohide
@@ -137,7 +122,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             enabled: root.anyMenuOpen
-            onClicked: root.closeAllMenus()
+            onClicked: Services.ShellUtils.closeAllMenus()
         }
 
         Item {
@@ -145,14 +130,6 @@ PanelWindow {
             anchors.fill: parent
             anchors.leftMargin: 8
             anchors.rightMargin: 8
-            anchors.topMargin: 8
-            anchors.bottomMargin: 8
-
-            y: root.revealed ? 0 : (root.bottom ? height : -height)
-
-            Behavior on y {
-                NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
-            }
 
             // LEFT SECTION
             RowLayout {
@@ -198,101 +175,74 @@ PanelWindow {
             // RIGHT SECTION
             RowLayout {
                 id: rightSection
-
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
+                height: parent.height
+                spacing: 5
 
                 SystemTray {
+                    id: systemTray
                     isBottom: root.bottom
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
+                Divider {
+                    visible: systemTray.count > 0
                 }
 
-                Item {}
                 Volume {
                     id: volumeModule
                     screenName: root.screen.name
-                    Layout.preferredWidth: implicitWidth
+                    Layout.leftMargin: 3
+                    Layout.rightMargin: 3
                     Layout.alignment: Qt.AlignVCenter
                 }
-                Item {}
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
-                }
+                Divider {}
 
                 Microphone {
                     id: microphoneModule
                     screenName: root.screen.name
-                    Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
-                }
+                Divider {}
 
                 Bluetooth {
                     id: bluetoothModule
                     screenName: root.screen.name
-                    Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
                 Network {
-                    id: network
+                    id: networkModule
                     screenName: root.screen.name
-                    Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
-                }
+                Divider {}
 
                 BarBattery {
                     id: batteryModule
-                    Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
+                Divider {
                     visible: batteryModule.available
                 }
 
                 BarNotifications {
                     id: notificationsModule
                     screenName: root.screen.name
-                    Layout.preferredWidth: implicitWidth
                     Layout.alignment: Qt.AlignVCenter
                 }
 
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    color: Theme.muted
-                }
+                Divider {}
 
                 TimeDisplay {
                     id: timeDisplay
-                    Layout.fillWidth: false
+                    Layout.rightMargin: 5
                     Layout.alignment: Qt.AlignVCenter
                 }
-
-                Item {}
             }
         }
     }

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -26,6 +27,7 @@ Item {
         spacing: 6
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
+
         Text {
             id: iconText
             visible: root.hasIcon && Math.floor(root.width) >= root.iconWidth
@@ -35,6 +37,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -2
         }
+
         Text {
             id: trackLabel
             visible: root.hasText && root.availableTextWidth >= Math.min(root.fullTextWidth, root.minTextWidth)
@@ -42,7 +45,11 @@ Item {
             text: root.trackText
             elide: Text.ElideRight
             color: Theme.text
-            font { pixelSize: 14; family: Theme.font; bold: true }
+            font {
+                pixelSize: Theme.fontSize
+                family: Theme.font
+                bold: true
+            }
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -57,35 +64,35 @@ Item {
 
     MouseArea {
         anchors.horizontalCenter: row.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
         width: row.width
-        y: -7
-        height: parent.height + 16
+        height: parent.height
         enabled: row.width > 0
         hoverEnabled: enabled
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton | Qt.BackButton | Qt.ForwardButton
         onClicked: event => {
-            if (event.button === Qt.LeftButton) Services.Mpris.playPause();
-            else if (event.button === Qt.MiddleButton) Services.Mpris.previous();
-            else if (event.button === Qt.RightButton) Services.Mpris.next();
-            else if (event.button === Qt.BackButton) Services.Mpris.unshift();
-            else if (event.button === Qt.ForwardButton) Services.Mpris.shift();
+            if (event.button === Qt.LeftButton) Services.Mpris.playPause()
+            else if (event.button === Qt.MiddleButton) Services.Mpris.previous()
+            else if (event.button === Qt.RightButton) Services.Mpris.next()
+            else if (event.button === Qt.BackButton) Services.Mpris.unshift()
+            else if (event.button === Qt.ForwardButton) Services.Mpris.shift()
         }
         onWheel: wheel => {
-            const dx = wheel.angleDelta.x;
-            const dy = wheel.angleDelta.y;
+            const dx = wheel.angleDelta.x
+            const dy = wheel.angleDelta.y
             if (Math.abs(dx) > Math.abs(dy)) {
-                root.hScrollAccum += dx;
-                hScrollReset.restart();
+                root.hScrollAccum += dx
+                hScrollReset.restart()
                 if (root.hScrollAccum <= -120) {
-                    root.hScrollAccum = 0;
-                    Services.Mpris.shift();
+                    root.hScrollAccum = 0
+                    Services.Mpris.shift()
                 } else if (root.hScrollAccum >= 120) {
-                    root.hScrollAccum = 0;
-                    Services.Mpris.unshift();
+                    root.hScrollAccum = 0
+                    Services.Mpris.unshift()
                 }
             } else if (dy !== 0) {
-                Services.Mpris.wheelVolume(dy > 0);
+                Services.Mpris.wheelVolume(dy > 0)
             }
         }
     }

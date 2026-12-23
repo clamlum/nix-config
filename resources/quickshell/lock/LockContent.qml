@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -12,7 +13,10 @@ Item {
         id: wallpaper
         anchors.fill: parent
         source: root.wallpaperPath ? "file://" + root.wallpaperPath : ""
+        sourceSize.width: Math.max(1, Math.round(root.width))
+        sourceSize.height: Math.max(1, Math.round(root.height))
         fillMode: Image.PreserveAspectCrop
+        asynchronous: true
         visible: false
     }
 

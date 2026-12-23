@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../"
 
@@ -24,8 +25,11 @@ Item {
 
     readonly property int dotDiameter: Math.max(1, Math.round(box.height * 0.25))
     readonly property int dotSpacingPx: Math.max(0, Math.round(box.height * dotsSpacing))
-    readonly property int dotStep: dotDiameter + dotSpacingPx
     property real dotsMargin: 8
+
+    readonly property string contextMessage: (root.lockContext && root.lockContext.message)
+        ? root.lockContext.message.toString().trim()
+        : ""
 
     property color currentBorderColor:
         root.failed ? root.failColor
@@ -47,7 +51,7 @@ Item {
 
     Timer {
         id: failResetTimer
-        interval: 1500
+        interval: 2000
         onTriggered: root.failed = false
     }
 
@@ -61,7 +65,6 @@ Item {
         root.cleared = true
         clearResetTimer.restart()
     }
-
 
     Rectangle {
         id: box
@@ -102,25 +105,37 @@ Item {
                     height: width
                     radius: width / 2
                     antialiasing: true
+                    color: root.fontColor
+                    opacity: 0
 
-                    property bool shown: false
-                    color: shown
-                        ? root.fontColor
-                        : Qt.rgba(root.fontColor.r, root.fontColor.g, root.fontColor.b, 0)
-
-                    Component.onCompleted: shown = true
+                    Component.onCompleted: opacity = 1
+                    Behavior on opacity {
+                        NumberAnimation { duration: 100 }
+                    }
                 }
             }
         }
 
         Text {
-            anchors.centerIn: parent
-            text: root.failed ? root.failText : "Enter Password"
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: {
+                if (root.failed)
+                    return root.contextMessage || root.failText
+                if (root.lockContext.active && root.contextMessage !== "")
+                    return root.contextMessage
+                return "Enter Password"
+            }
             color: root.fontColor
             font.pixelSize: box.height * 0.35
             font.family: root.fontFamily
             visible: hidden.text.length === 0 || root.failed
-            opacity: (hidden.text.length === 0 && !hidden.activeFocus) ? 0.6 : 1.0
+            opacity: (hidden.text.length === 0 && !hidden.activeFocus && !root.failed) ? 0.6 : 1.0
         }
 
         TextInput {
@@ -135,7 +150,7 @@ Item {
 
             enabled: !root.lockContext.active || root.lockContext.responseRequired
 
-            Keys.onPressed: (event) => {
+            Keys.onPressed: event => {
                 if (event.matches(StandardKey.SelectAll)) {
                     hidden.text = ""
                     root.flashClear()

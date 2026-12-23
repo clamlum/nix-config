@@ -1,4 +1,6 @@
+pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import "../../"
 
 Item {
@@ -7,30 +9,17 @@ Item {
     implicitWidth: clock.implicitWidth
     implicitHeight: Theme.barHeight
 
-    property string text: Qt.formatDateTime(new Date(), "ddd MMM dd - hh:mm AP")
-
-    Timer {
-        id: clockTimer
-        interval: {
-            const now = new Date();
-            return (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
-        }
-        repeat: false
-        running: true
-        onTriggered: {
-            root.text = Qt.formatDateTime(new Date(), "ddd MMM dd - hh:mm AP");
-            interval = 60000;
-            repeat = true;
-            start();
-        }
+    SystemClock {
+        id: systemClock
+        precision: SystemClock.Minutes
     }
 
     Text {
         id: clock
-        text: root.text
+        text: Qt.formatDateTime(systemClock.date, "ddd MMM dd - hh:mm AP")
         color: Theme.text
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 1.5
+        anchors.verticalCenterOffset: 1
 
         font {
             family: Theme.font

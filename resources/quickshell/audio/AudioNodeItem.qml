@@ -1,6 +1,8 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../"
+import "../components"
 import "../services" as Services
 
 Rectangle {
@@ -68,13 +70,8 @@ Rectangle {
     }
     clip: true
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
-
-    Behavior on border.color {
-        ColorAnimation { duration: 120 }
-    }
+    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on border.color { ColorAnimation { duration: 120 } }
 
     HoverHandler {
         id: cardHover
@@ -170,26 +167,11 @@ Rectangle {
                             }
                         }
 
-                        Rectangle {
+                        StatusBadge {
                             visible: root.badgeTextValue !== ""
-                            implicitWidth: badgeLabel.implicitWidth + 8
-                            implicitHeight: 16
-                            radius: 0
-                            color: Theme.background
-                            border.width: 1
-                            border.color: root.badgeBorder
-
-                            Text {
-                                id: badgeLabel
-                                anchors.centerIn: parent
-                                text: root.badgeTextValue
-                                color: root.badgeColor
-                                font {
-                                    family: Theme.font
-                                    pixelSize: 10
-                                    bold: true
-                                }
-                            }
+                            text: root.badgeTextValue
+                            textColor: root.badgeColor
+                            borderColor: root.badgeBorder
                         }
 
                         Item {
@@ -218,7 +200,7 @@ Rectangle {
                     text: `${root.volumePercent}%`
                     color: root.isMuted
                         ? Theme.inactive
-                        : (root.isDefault ? Theme.primary : Theme.text)
+                        : (root.volumePercent > 100 ? Theme.critical : (root.isDefault ? Theme.primary : Theme.text))
                     font {
                         family: Theme.font
                         pixelSize: 12
@@ -233,41 +215,13 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            // Mute toggle button
-            Rectangle {
-                Layout.preferredWidth: 24
-                Layout.preferredHeight: 24
-                radius: 0
-                color: root.isMuted
-                    ? Theme.secondary
-                    : (muteMouse.containsMouse ? Theme.muted : Theme.background)
-                border.width: 1
-                border.color: root.isMuted
-                    ? Theme.secondary
-                    : (muteMouse.containsMouse ? Theme.primary : Theme.muted)
-
-                Behavior on color { ColorAnimation { duration: 100 } }
-                Behavior on border.color { ColorAnimation { duration: 100 } }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: root.isCapture
-                        ? (root.isMuted ? "" : "")
-                        : (root.isMuted ? "󰖁" : "")
-                    color: root.isMuted ? Theme.background : Theme.text
-                    font {
-                        family: Theme.font
-                        pixelSize: 13
-                    }
-                }
-
-                MouseArea {
-                    id: muteMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Services.Audio.toggleMute(root.node)
-                }
+            IconButton {
+                icon: root.isCapture
+                    ? (root.isMuted ? "" : "")
+                    : (root.isMuted ? "󰖁" : "")
+                iconSize: 13
+                active: root.isMuted
+                onClicked: Services.Audio.toggleMute(root.node)
             }
 
             // Sharp volume slider
@@ -282,7 +236,6 @@ Rectangle {
                     property real dragValue: 0
                 }
 
-                // Track
                 Rectangle {
                     id: track
                     anchors.left: parent.left
@@ -294,7 +247,6 @@ Rectangle {
                     border.width: 1
                     border.color: (sliderMouse.containsMouse || sliderDrag.active) ? Theme.secondary : Theme.muted
 
-                    // Filled portion
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
@@ -308,7 +260,6 @@ Rectangle {
                     }
                 }
 
-                // Sharp rectangular thumb
                 Rectangle {
                     id: thumb
                     width: 6
@@ -348,13 +299,8 @@ Rectangle {
                             updateFromX(mouse.x)
                     }
 
-                    onReleased: {
-                        sliderDrag.active = false
-                    }
-
-                    onCanceled: {
-                        sliderDrag.active = false
-                    }
+                    onReleased: sliderDrag.active = false
+                    onCanceled: sliderDrag.active = false
 
                     onWheel: wheel => {
                         wheel.accepted = true

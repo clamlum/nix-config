@@ -60,6 +60,12 @@ in
       greeter.scale = "1";
       rio.settings.fonts.size = 16;
 
+      quickshell = {
+        barAutohideOutputs = [ "HDMI-A-1" ];
+        lockAutohideOutputs = [ "HDMI-A-1" ];
+        crosshairOutputs = [ "HDMI-A-1" ];
+      };
+
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;
 

@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Notifications
 import "../"
+import "../components"
 import "../services" as Services
 
 Rectangle {
@@ -36,21 +38,40 @@ Rectangle {
         return result
     }
 
-    readonly property string formattedBody: {
-        const raw = entry ? entry.body : ""
+    // Safely allow only Freedesktop notification markup (b, i, u, a href, br)
+    function sanitizeBody(raw) {
         if (!raw)
             return ""
-        // Allow simple Freedesktop notification markup tags; escape otherwise
-        const hasMarkup = /<\/?(b|i|u|a\b|br\s*\/?)[^>]*>/i.test(raw)
-        if (hasMarkup) {
-            return raw.replace(/\r?\n/g, "<br/>")
+        const tokenRe = /(<\/?(?:b|i|u)\s*>|<br\s*\/?>|<a\s+href=(?:"[^"]*"|'[^']*')\s*>|<\/a\s*>)/gi
+        const parts = raw.split(tokenRe)
+        let out = ""
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i]
+            if (i % 2 === 1) {
+                // Keep allowed tag verbatim, but reject unsafe href schemes
+                if (/^<a\s/i.test(part)) {
+                    const m = /href=(?:"([^"]*)"|'([^']*)')/i.exec(part)
+                    const url = m ? (m[1] || m[2] || "") : ""
+                    if (/^(https?|mailto):/i.test(url)) {
+                        const escapedUrl = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+                        out += `<a href="${escapedUrl}">`
+                    }
+                } else {
+                    out += part
+                }
+            } else {
+                // Escape stray '&' (preserving valid XML entities), '<', '>' and newlines
+                out += part
+                    .replace(/&(?!(?:#\d+|#x[0-9a-fA-F]+|amp|lt|gt|quot|apos);)/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/\r?\n/g, "<br/>")
+            }
         }
-        return raw
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/\r?\n/g, "<br/>")
+        return out
     }
+
+    readonly property string formattedBody: sanitizeBody(entry ? entry.body : "")
 
     width: cardWidth
     implicitWidth: cardWidth
@@ -62,9 +83,7 @@ Rectangle {
     border.color: borderColor
     clip: true
 
-    Behavior on color {
-        ColorAnimation { duration: 120 }
-    }
+    Behavior on color { ColorAnimation { duration: 120 } }
 
     HoverHandler {
         id: cardHover
@@ -154,31 +173,16 @@ Rectangle {
                 }
             }
 
-            Item {
-                id: closeBtn
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "×"
-                    color: closeMouse.containsMouse ? Theme.text : Theme.textSecondary
-                    font {
-                        family: Theme.font
-                        pixelSize: 15
-                        bold: true
-                    }
-                }
-
-                MouseArea {
-                    id: closeMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.entry)
-                            Services.Notifications.dismiss(root.entry)
-                    }
+            IconButton {
+                icon: "×"
+                frameless: true
+                bold: true
+                buttonWidth: 18
+                buttonHeight: 18
+                iconSize: 15
+                onClicked: {
+                    if (root.entry)
+                        Services.Notifications.dismiss(root.entry)
                 }
             }
         }
@@ -246,7 +250,10 @@ Rectangle {
                     wrapMode: Text.Wrap
                     maximumLineCount: root.isPopup ? 4 : 8
                     elide: Text.ElideRight
-                    onLinkActivated: link => Qt.openUrlExternally(link)
+                    onLinkActivated: link => {
+                        if (/^(https?|mailto):/i.test(link))
+                            Qt.openUrlExternally(link)
+                    }
                 }
             }
         }
@@ -369,53 +376,69 @@ Rectangle {
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: 46
-                Layout.preferredHeight: 26
-                radius: 0
-                color: sendMouse.containsMouse ? Theme.primary : Theme.background
-                border.width: 1
-                border.color: replyInput.text.trim() !== "" ? Theme.primary : Theme.muted
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Send"
-                    color: sendMouse.containsMouse ? Theme.background : Theme.text
-                    font {
-                        family: Theme.font
-                        pixelSize: 11
-                        bold: true
-                    }
-                }
-
-                MouseArea {
-                    id: sendMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.entry && replyInput.text.trim() !== "") {
-                            const msg = replyInput.text
-                            replyInput.text = ""
-                            Services.Notifications.sendInlineReply(root.entry, msg)
-                        }
+            ActionButton {
+                text: "Send"
+                idleColor: Theme.background
+                primary: replyInput.text.trim() !== ""
+                enabled: replyInput.text.trim() !== ""
+                buttonHeight: 26
+                horizontalPadding: 14
+                onClicked: {
+                    if (root.entry && replyInput.text.trim() !== "") {
+                        const msg = replyInput.text
+                        replyInput.text = ""
+                        Services.Notifications.sendInlineReply(root.entry, msg)
                     }
                 }
             }
         }
     }
 
-    // Subtle bottom timeout progress indicator for timed popups
+    // GPU-driven bottom timeout progress indicator (zero JS polling)
     Rectangle {
         id: progressBar
+
+        property real progress: 1.0
+
+        function syncAnimation() {
+            progressAnim.stop()
+            if (!root.isPopup || !root.entry || root.entry.timeoutMs <= 0) {
+                progress = 0
+                return
+            }
+            const cur = Math.max(0, Math.min(1, root.entry.remainingMs / root.entry.timeoutMs))
+            progress = cur
+            if (root.entry.timerActive && root.entry.remainingMs > 0) {
+                progressAnim.from = cur
+                progressAnim.to = 0
+                progressAnim.duration = Math.max(1, root.entry.remainingMs)
+                progressAnim.start()
+            }
+        }
+
         visible: root.isPopup && root.entry && root.entry.timeoutMs > 0
         anchors.left: parent.left
         anchors.leftMargin: parent.border.width
         anchors.bottom: parent.bottom
         anchors.bottomMargin: parent.border.width
         height: 2
-        width: Math.max(0, (parent.width - parent.border.width * 2) * (root.entry ? root.entry.progress : 0))
+        width: Math.max(0, (parent.width - parent.border.width * 2) * progress)
         color: root.borderColor
         opacity: 0.7
+
+        NumberAnimation {
+            id: progressAnim
+            target: progressBar
+            property: "progress"
+        }
+
+        Connections {
+            target: root.entry
+            function onTimerActiveChanged() {
+                progressBar.syncAnimation()
+            }
+        }
+
+        Component.onCompleted: syncAnimation()
     }
 }

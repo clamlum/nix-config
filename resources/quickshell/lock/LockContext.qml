@@ -20,22 +20,26 @@ QtObject {
 
         onResponseRequiredChanged: {
             if (responseRequired) {
-                pam.respond(root.pendingPassword)
+                const pw = root.pendingPassword
+                root.pendingPassword = ""
+                pam.respond(pw)
             }
         }
 
-        onCompleted: (result) => {
+        onCompleted: result => {
+            root.pendingPassword = ""
             root.unlocking = false
             if (result === PamResult.Success) {
                 root.unlocked()
             } else {
-                root.authFailed()   // new signal
+                root.authFailed()
             }
         }
     }
 
     function tryUnlock(password) {
-        if (unlocking) return
+        if (unlocking)
+            return
         unlocking = true
         pendingPassword = password
         pam.start()

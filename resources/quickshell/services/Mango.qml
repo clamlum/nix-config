@@ -16,59 +16,112 @@ Singleton {
 
     property bool hideEmptyWorkspaces: true
 
-    property bool refreshPending: false
-    property string lastSnapshot: ""
+    // Cached state parsed directly from mmsg watch streams (no polling subprocesses)
+    property var _clients: []
+    property var _monitorTags: ({})
+    property string _activeMonitor: ""
+    property bool _rebuildQueued: false
+    property string _lastSnapshot: ""
 
-    function scheduleRefresh() {
-        if (!root.enabled)
+    function _queueRebuild() {
+        if (root._rebuildQueued)
             return
-        debounce.restart()
+        root._rebuildQueued = true
+        Qt.callLater(root._rebuildState)
     }
 
-    function refreshNow() {
-        if (stateProc.running) {
-            root.refreshPending = true
+    function _handleClientsLine(line) {
+        const s = (line || "").trim()
+        if (!s)
+            return
+        let obj
+        try {
+            obj = JSON.parse(s)
+        } catch (e) {
             return
         }
-
-        root.refreshPending = false
-        const names = Quickshell.screens.map(s => s.name)
-        stateProc.command = ["sh", "-c",
-            'mmsg get all-clients; for m in "$@"; do mmsg get tags "$m"; done',
-            "sh"].concat(names)
-        stateProc.running = true
+        if (Array.isArray(obj.clients)) {
+            root._clients = obj.clients
+            root._queueRebuild()
+        }
     }
 
-    function applyState(text) {
-        let clients = null
-        const tagInfo = {}
+    function _handleMonitorsLine(line) {
+        const s = (line || "").trim()
+        if (!s)
+            return
+        let obj
+        try {
+            obj = JSON.parse(s)
+        } catch (e) {
+            return
+        }
+        if (!Array.isArray(obj.monitors))
+            return
 
-        for (const line of text.split("\n")) {
-            const s = line.trim()
-            if (!s)
+        const nextTags = Object.assign({}, root._monitorTags)
+        let activeMon = ""
+        for (const m of obj.monitors) {
+            if (!m || !m.name)
                 continue
-            let obj
-            try {
-                obj = JSON.parse(s)
-            } catch (e) {
-                continue
+            if (m.active)
+                activeMon = m.name
+            if (Array.isArray(m.tags)) {
+                nextTags[m.name] = {
+                    tags: m.tags,
+                    active_tags: Array.isArray(m.active_tags) ? m.active_tags : []
+                }
             }
-            if (Array.isArray(obj.clients))
-                clients = obj.clients
-            else if (obj.monitor && Array.isArray(obj.tags))
-                tagInfo[obj.monitor] = obj
         }
+        root._monitorTags = nextTags
+        if (activeMon)
+            root._activeMonitor = activeMon
+        root._queueRebuild()
+    }
 
-        if (clients === null)
+    function _handleAllTagsLine(line) {
+        const s = (line || "").trim()
+        if (!s)
             return
+        let obj
+        try {
+            obj = JSON.parse(s)
+        } catch (e) {
+            return
+        }
+        if (!Array.isArray(obj.all_tags))
+            return
+
+        const nextTags = Object.assign({}, root._monitorTags)
+        for (const entry of obj.all_tags) {
+            if (!entry || !entry.monitor || !Array.isArray(entry.tags))
+                continue
+            const activeTags = entry.tags.filter(t => t.is_active).map(t => t.index)
+            nextTags[entry.monitor] = {
+                tags: entry.tags,
+                active_tags: activeTags
+            }
+        }
+        root._monitorTags = nextTags
+        root._queueRebuild()
+    }
+
+    function _rebuildState() {
+        root._rebuildQueued = false
 
         const outputs = Quickshell.screens.map(s => s.name)
+        const clients = root._clients || []
+        const tagInfo = root._monitorTags || {}
 
         const focusedClient = clients.find(c => c.is_focused)
-        if (focusedClient)
-            root.focusedOutput = focusedClient.monitor
-        else if (root.focusedOutput === "" && outputs.length > 0)
-            root.focusedOutput = outputs[0]
+        let nextFocusedOutput = root._activeMonitor
+            || (focusedClient ? focusedClient.monitor : "")
+            || root.focusedOutput
+            || (outputs.length > 0 ? outputs[0] : "")
+
+        if (nextFocusedOutput && outputs.length > 0 && !outputs.includes(nextFocusedOutput)) {
+            nextFocusedOutput = outputs[0]
+        }
 
         const wsId = (out, idx) => (outputs.indexOf(out) + 1) * 100 + idx
 
@@ -102,6 +155,7 @@ Singleton {
                 if (root.hideEmptyWorkspaces
                         && t.client_count === 0
                         && !isActive
+                        && !t.is_urgent
                         && t.index !== lastOccupied + 1)
                     continue
 
@@ -115,8 +169,8 @@ Singleton {
                     name: null,
                     output: out,
                     is_active: isActive,
-                    is_focused: isActive && out === root.focusedOutput,
-                    is_urgent: t.is_urgent,
+                    is_focused: isActive && out === nextFocusedOutput,
+                    is_urgent: !!t.is_urgent,
                     active_window_id: activeWin ? activeWin.id : null,
                     client_count: t.client_count,
                     layout: t.layout
@@ -124,11 +178,12 @@ Singleton {
             }
         }
 
-        const snapshot = JSON.stringify([wsList, wins, root.focusedOutput])
-        if (snapshot === root.lastSnapshot)
+        const snapshot = JSON.stringify([wsList, wins, nextFocusedOutput])
+        if (snapshot === root._lastSnapshot)
             return
-        root.lastSnapshot = snapshot
+        root._lastSnapshot = snapshot
 
+        root.focusedOutput = nextFocusedOutput
         root.workspaces = wsList
         root.windows = wins
 
@@ -140,36 +195,29 @@ Singleton {
     function focusWorkspace(idx) {
         if (!root.enabled)
             return
-        actionProc.command = ["mmsg", "dispatch", "view," + String(idx)]
-        actionProc.running = true
+        Quickshell.execDetached(["mmsg", "dispatch", "view," + String(idx)])
     }
 
     function focusWindow(id) {
         if (!root.enabled)
             return
-        actionProc.command = ["mmsg", "dispatch", "focusid", "client," + String(id)]
-        actionProc.running = true
+        Quickshell.execDetached(["mmsg", "dispatch", "focusid", "client," + String(id)])
     }
 
-    Process {
-        id: stateProc
-        stdout: StdioCollector {
-            onStreamFinished: root.applyState(text)
-        }
-        onRunningChanged: {
-            if (!running && root.refreshPending)
-                root.refreshNow()
-        }
-    }
-
-    Process {
-        id: actionProc
-    }
-
-    Timer {
-        id: debounce
-        interval: 40
-        onTriggered: root.refreshNow()
+    function cycleWorkspace(outputName, delta) {
+        if (!root.enabled || !delta)
+            return
+        const out = outputName || root.focusedOutput
+        const list = root.workspaces
+            .filter(w => w.output === out && (w.is_active || w.is_urgent || w.active_window_id !== null))
+            .sort((a, b) => a.idx - b.idx)
+        if (list.length <= 1)
+            return
+        const curIdx = list.findIndex(w => w.is_active)
+        const base = curIdx >= 0 ? curIdx : 0
+        const target = list[(base + (delta > 0 ? 1 : -1) + list.length) % list.length]
+        if (target)
+            focusWorkspace(target.idx)
     }
 
     Process {
@@ -177,7 +225,7 @@ Singleton {
         command: ["mmsg", "watch", "all-clients"]
         running: root.enabled
         stdout: SplitParser {
-            onRead: line => root.scheduleRefresh()
+            onRead: line => root._handleClientsLine(line)
         }
         onRunningChanged: {
             if (!running && root.enabled)
@@ -190,7 +238,7 @@ Singleton {
         command: ["mmsg", "watch", "all-tags"]
         running: root.enabled
         stdout: SplitParser {
-            onRead: line => root.scheduleRefresh()
+            onRead: line => root._handleAllTagsLine(line)
         }
         onRunningChanged: {
             if (!running && root.enabled)
@@ -203,7 +251,7 @@ Singleton {
         command: ["mmsg", "watch", "all-monitors"]
         running: root.enabled
         stdout: SplitParser {
-            onRead: line => root.scheduleRefresh()
+            onRead: line => root._handleMonitorsLine(line)
         }
         onRunningChanged: {
             if (!running && root.enabled)
@@ -227,9 +275,7 @@ Singleton {
     Connections {
         target: Quickshell
         function onScreensChanged() {
-            root.scheduleRefresh()
+            root._queueRebuild()
         }
     }
-
-    Component.onCompleted: scheduleRefresh()
 }

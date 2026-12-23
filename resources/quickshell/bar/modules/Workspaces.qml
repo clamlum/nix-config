@@ -5,14 +5,35 @@ import "../../services" as Services
 
 Item {
     id: root
-    height: 32
-    width: row.width
-
     implicitWidth: row.width
-    implicitHeight: 32
+    implicitHeight: Theme.barHeight
 
     property string outputName: ""
-    property var workspaceData: Services.Compositor.workspaces
+    property real wheelAccum: 0
+
+    readonly property var visibleWorkspaces: Services.Compositor.workspaces
+        .filter(w => w.output === root.outputName && (w.is_active || w.is_urgent || w.active_window_id !== null))
+        .sort((a, b) => a.idx - b.idx)
+
+    Timer {
+        id: wheelReset
+        interval: 250
+        onTriggered: root.wheelAccum = 0
+    }
+
+    WheelHandler {
+        onWheel: event => {
+            root.wheelAccum += event.angleDelta.y
+            wheelReset.restart()
+            if (root.wheelAccum <= -120) {
+                root.wheelAccum = 0
+                Services.Compositor.cycleWorkspace(root.outputName, 1)
+            } else if (root.wheelAccum >= 120) {
+                root.wheelAccum = 0
+                Services.Compositor.cycleWorkspace(root.outputName, -1)
+            }
+        }
+    }
 
     Row {
         id: row
@@ -20,40 +41,48 @@ Item {
         spacing: 0
 
         Repeater {
-            model: root.workspaceData.filter(w => w.output === root.outputName).filter(w => w.is_focused || w.active_window_id !== null).sort((a, b) => a.idx - b.idx)
+            model: root.visibleWorkspaces
 
             Item {
                 id: item
-
                 required property var modelData
+
+                readonly property bool isEmpty: modelData.active_window_id === null
+
                 width: 20
                 height: row.height
 
-                Rectangle {
-                    id: visual
-                    width: parent.width
-                    height: 24
-                    color: "transparent"
-                    anchors.top: parent.top
-                    anchors.horizontalCenter: parent.horizontalCenter
-                }
-
                 Text {
                     text: item.modelData.idx
-                    color: (item.modelData.is_focused && item.modelData.active_window_id === null) ? Theme.inactive : Theme.secondary
+                    color: {
+                        if (item.modelData.is_urgent)
+                            return Theme.critical
+                        if (item.modelData.is_active && item.isEmpty)
+                            return Theme.inactive
+                        return Theme.secondary
+                    }
                     font.pixelSize: 16
                     font.bold: true
-                    anchors.horizontalCenter: visual.horizontalCenter
-                    anchors.verticalCenter: visual.verticalCenter
-                    anchors.verticalCenterOffset: -2 - (3 * 0.5)  // textYOffset - underlineHeight * 0.5
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: -1
                 }
 
                 Rectangle {
-                    width: visual.width
+                    width: parent.width
                     height: 3
-                    color: item.modelData.is_focused ? Theme.primary : "transparent"
-                    anchors.horizontalCenter: visual.horizontalCenter
-                    anchors.bottom: visual.bottom
+                    color: {
+                        if (item.modelData.is_urgent)
+                            return Theme.critical
+                        if (item.modelData.is_focused)
+                            return Theme.primary
+                        if (item.modelData.is_active)
+                            return Theme.secondary
+                        return "transparent"
+                    }
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
                 }
 
                 MouseArea {

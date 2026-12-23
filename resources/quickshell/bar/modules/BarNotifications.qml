@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../"
 import "../../services" as Services
@@ -8,7 +9,7 @@ Item {
     property string screenName: ""
 
     readonly property bool dnd: Services.Notifications.dnd
-    readonly property bool open: Services.Notifications.centerOpen
+    readonly property bool open: Services.Notifications.isCenterScreen(root.screenName)
     readonly property int unread: Services.Notifications.unreadCount
     readonly property bool showBadge: unread > 0 && !dnd
 
@@ -28,43 +29,38 @@ Item {
         return Theme.text
     }
 
-    readonly property real iconScaleCorrection: dnd ? 1.21 : 1.0
+    implicitWidth: contentRow.implicitWidth
+    implicitHeight: Theme.barHeight
 
-    implicitWidth: showBadge ? (bellIcon.width + 6 + Math.ceil(badgeText.implicitWidth)) : bellIcon.width
-    implicitHeight: parent ? parent.height : Theme.barHeight
-
-    Text {
-        id: bellIcon
-        width: 16
-        height: parent.height
-        anchors.left: parent.left
+    Row {
+        id: contentRow
         anchors.verticalCenter: parent.verticalCenter
-        text: root.icon
-        color: root.iconColor
-        font.family: Theme.font
-        scale: 1.5 * root.iconScaleCorrection
-        transformOrigin: Item.Center
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-    }
+        spacing: 6
 
-    Text {
-        id: badgeText
-        visible: root.showBadge
-        height: parent.height
-        anchors.left: bellIcon.right
-        anchors.leftMargin: 6
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 1
-        text: root.unread > 99 ? "99+" : String(root.unread)
-        color: Theme.primary
-        font {
-            family: Theme.font
-            pixelSize: Theme.fontSize
-            bold: true
+        Text {
+            width: 16
+            text: root.icon
+            color: root.iconColor
+            font {
+                family: Theme.font
+                pixelSize: root.dnd ? 24 : 19
+            }
+            horizontalAlignment: Text.AlignHCenter
+            anchors.verticalCenter: parent.verticalCenter
         }
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+
+        Text {
+            visible: root.showBadge
+            text: root.unread > 99 ? "99+" : String(root.unread)
+            color: Theme.primary
+            font {
+                family: Theme.font
+                pixelSize: Theme.fontSize
+                bold: true
+            }
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 1
+        }
     }
 
     MouseArea {
