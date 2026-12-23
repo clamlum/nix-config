@@ -15,6 +15,13 @@
 
       networking.networkmanager.enable = true;
 
+      boot.kernel.sysctl = {
+        "net.ipv4.conf.all.arp_ignore" = 1;
+        "net.ipv4.conf.default.arp_ignore" = 1;
+        "net.ipv4.conf.all.arp_announce" = 2;
+        "net.ipv4.conf.default.arp_announce" = 2;
+      };
+
       services.openssh.enable = true;
 
       time.timeZone = "Pacific/Auckland";
