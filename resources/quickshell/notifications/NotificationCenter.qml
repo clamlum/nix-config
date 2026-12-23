@@ -108,6 +108,8 @@ FocusScope {
                                             family: Theme.font
                                             pixelSize: 13
                                         }
+                                        scale: Services.Notifications.dnd ? 1.21 : 1.0
+                                        transformOrigin: Item.Center
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 
@@ -236,6 +238,8 @@ FocusScope {
                                         family: Theme.font
                                         pixelSize: 32
                                     }
+                                    scale: Services.Notifications.dnd ? 1.21 : 1.0
+                                    transformOrigin: Item.Center
                                 }
 
                                 Text {

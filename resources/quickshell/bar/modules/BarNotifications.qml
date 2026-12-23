@@ -28,6 +28,8 @@ Item {
         return Theme.text
     }
 
+    readonly property real iconScaleCorrection: dnd ? 1.21 : 1.0
+
     implicitWidth: showBadge ? (bellIcon.width + 6 + Math.ceil(badgeText.implicitWidth)) : bellIcon.width
     implicitHeight: parent ? parent.height : Theme.barHeight
 
@@ -40,7 +42,7 @@ Item {
         text: root.icon
         color: root.iconColor
         font.family: Theme.font
-        scale: 1.5
+        scale: 1.5 * root.iconScaleCorrection
         transformOrigin: Item.Center
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
