@@ -46,15 +46,15 @@ in
         error_container = "#691822";
         on_error_container = "#ffd9dc";
 
-        surface = "#0c0f1b";
-        surface_container_low = "#161828";
+        surface = "#161828";
+        surface_container_low = "#1b1d30";
         surface_container = "#1f2134";
         surface_container_high = "#282b42";
-        surface_container_highest = "#2f324a";
+        surface_container_highest = "#313550";
         on_surface = "#c8c8e6";
         on_surface_variant = "#9b9ec0";
 
-        outline_variant = "#363952";
+        outline_variant = "#383b56";
         hover = "#44475a";
         on_hover = "#ffffff";
         shadow = "#000000";
