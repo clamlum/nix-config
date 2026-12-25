@@ -51,9 +51,9 @@
             right = 0;
           };
 
-          windows.wezterm = {
+          windows.rio = {
             title = ".*";
-            bundle_id = "com.github.wez.wezterm";
+            bundle_id = "com.raphaelamorim.rio";
             width = 0.5;
           };
 

@@ -18,7 +18,6 @@ in
 
         # Apps & Terminals
         generic.zed
-        generic.wezterm
         generic.rio
         generic.kopuz
         darwin.launchslop
@@ -31,12 +30,20 @@ in
         generic.git
 
         # Services
+        generic.fonts
         darwin.wireguard
       ];
 
       nixpkgs.hostPlatform = "aarch64-darwin";
 
       networking.hostName = "macbook";
+
+      networking.applicationFirewall = {
+        enable = true;
+        enableStealthMode = true;
+        allowSigned = true;
+        allowSignedApp = true;
+      };
 
       system.primaryUser = username;
       system.stateVersion = 6;
@@ -58,45 +65,68 @@ in
         ];
       };
 
-      # Allow unsigned and ad-hoc signed nixpkgs binaries and GUI apps to access
-      # local network resources without triggering Local Network Privacy blocks.
-      system.defaults.CustomSystemPreferences."com.apple.network.local-network" =
-        let
-          localRanges = [
-            "10.0.0.0/8"
-            "172.16.0.0/12"
-            "192.168.0.0/16"
-            "169.254.0.0/16"
-            "fc00::/7"
-            "fe80::/10"
-          ];
-        in
-        {
-          AllowedEthernetLocalNetworkAddresses = localRanges;
-          AllowedWiFiLocalNetworkAddresses = localRanges;
+      system.defaults = {
+        dock = {
+          autohide = true;
+          mru-spaces = false;
         };
-
-      nix.settings = {
-        trusted-users = [
-          "root"
-          username
-          "@admin"
-        ];
-        extra-substituters = [ "https://cache.clamlum.com" ];
-        extra-trusted-public-keys = [
-          "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
-        ];
+        finder = {
+          AppleShowAllExtensions = true;
+          AppleShowAllFiles = true;
+        };
+        NSGlobalDomain = {
+          ApplePressAndHoldEnabled = false;
+          NSWindowShouldDragOnGesture = true;
+        };
+        # Allow unsigned and ad-hoc signed nixpkgs binaries and GUI apps to access
+        # local LAN resources without triggering Local Network Privacy blocks.
+        CustomSystemPreferences."com.apple.network.local-network" =
+          let
+            localRanges = [
+              "192.168.2.0/24"
+            ];
+          in
+          {
+            AllowedEthernetLocalNetworkAddresses = localRanges;
+            AllowedWiFiLocalNetworkAddresses = localRanges;
+          };
       };
+
+      environment.variables.NH_DARWIN_FLAKE = "/Users/${username}/nix-config?submodules=1";
+
+      nix = {
+        daemonIOLowPriority = true;
+        daemonProcessType = "Background";
+        gc = {
+          automatic = true;
+          interval = {
+            Weekday = 0;
+            Hour = 3;
+            Minute = 0;
+          };
+          options = "--delete-older-than 7d";
+        };
+        settings = {
+          trusted-users = [ "root" ];
+          min-free = 1073741824;
+          max-free = 5368709120;
+          extra-substituters = [ "https://cache.clamlum.com?priority=10" ];
+          extra-trusted-public-keys = [
+            "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
+          ];
+        };
+      };
+
+      # Keep at most 2 system generations on macbook to stay lean.
+      system.activationScripts.postActivation.text = ''
+        ${config.nix.package}/bin/nix-env --profile /nix/var/nix/profiles/system --delete-generations +2 || true
+      '';
 
       users.knownUsers = [ username ];
       users.users.${username} = {
         uid = 501;
         shell = config.wrappers.zsh.wrapper;
       };
-
-      fonts.packages = [
-        pkgs.nerd-fonts.jetbrains-mono
-      ];
     };
 
   flake.darwinConfigurations.macbook = inputs.nix-darwin.lib.darwinSystem {
