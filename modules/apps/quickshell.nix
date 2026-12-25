@@ -1,30 +1,16 @@
 { config, ... }:
 let
-  inherit (config.flake.meta) username;
+  topConfig = config;
+  inherit (topConfig.flake.meta) username;
 in
 {
   flake.modules.homeManager.quickshell =
     {
-      lib,
       osConfig,
       pkgs,
       ...
     }:
     let
-      quickshell-wrapped = pkgs.symlinkJoin {
-        name = "quickshell-wrapped";
-        paths = [ pkgs.quickshell ];
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-        postBuild = ''
-          wrapProgram $out/bin/qs \
-            --unset QT_QPA_PLATFORMTHEME \
-            --set-default WALLPAPER_PATH ${lib.escapeShellArg osConfig.vars.wallpaperPath}
-          wrapProgram $out/bin/quickshell \
-            --unset QT_QPA_PLATFORMTHEME \
-            --set-default WALLPAPER_PATH ${lib.escapeShellArg osConfig.vars.wallpaperPath}
-        '';
-      };
-
       hostConfig = {
         inherit (osConfig.quickshell)
           barAutohideOutputs
@@ -37,7 +23,7 @@ in
     in
     {
       home.packages = [
-        quickshell-wrapped
+        osConfig.quickshell.package
         pkgs.libnotify
       ];
 
@@ -52,9 +38,34 @@ in
     };
 
   flake.modules.nixos.quickshell =
-    { lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      quickshell-wrapped = pkgs.symlinkJoin {
+        name = "quickshell-wrapped";
+        paths = [ pkgs.quickshell ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          wrapProgram $out/bin/qs \
+            --unset QT_QPA_PLATFORMTHEME \
+            --set-default WALLPAPER_PATH ${lib.escapeShellArg config.vars.wallpaperPath}
+          wrapProgram $out/bin/quickshell \
+            --unset QT_QPA_PLATFORMTHEME \
+            --set-default WALLPAPER_PATH ${lib.escapeShellArg config.vars.wallpaperPath}
+        '';
+      };
+    in
     {
       options.quickshell = {
+        package = lib.mkOption {
+          type = lib.types.package;
+          default = quickshell-wrapped;
+          description = "Wrapped Quickshell package used across session, swayidle, and greetd.";
+        };
         barAutohideOutputs = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default = [ ];
@@ -83,7 +94,7 @@ in
       };
 
       config.home-manager.users.${username}.imports = [
-        config.flake.modules.homeManager.quickshell
+        topConfig.flake.modules.homeManager.quickshell
       ];
     };
 }

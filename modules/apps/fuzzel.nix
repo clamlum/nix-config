@@ -1,4 +1,4 @@
-{ inputs, config, ... }:
+{ config, ... }:
 let
   inherit (config.flake.meta) username;
 in
@@ -6,20 +6,39 @@ in
   flake.modules.homeManager.fuzzel =
     { pkgs, ... }:
     let
-      calculator-script = "${inputs.self.outPath}/scripts/fuzzel/fuzzel-calc.sh";
-      edit-script = "${inputs.self.outPath}/scripts/fuzzel/fuzzel-edit.sh";
+      calculator-script = pkgs.writeShellApplication {
+        name = "fuzzel-calc";
+        runtimeInputs = [
+          pkgs.bc
+          pkgs.fuzzel
+          pkgs.wl-clipboard
+        ];
+        text = builtins.readFile ../../scripts/fuzzel/fuzzel-calc.sh;
+      };
+      edit-script = pkgs.writeShellApplication {
+        name = "fuzzel-edit";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.fuzzel
+          pkgs.gnused
+        ];
+        text = builtins.readFile ../../scripts/fuzzel/fuzzel-edit.sh;
+      };
     in
     {
       home.packages = [
         pkgs.fuzzel
         pkgs.bc
+        calculator-script
+        edit-script
       ];
 
       xdg.enable = true;
       xdg.desktopEntries.calc = {
         name = "=";
         comment = "Fuzzel Calculator";
-        exec = "sh ${calculator-script}";
+        exec = "${calculator-script}/bin/fuzzel-calc";
         terminal = false;
         categories = [ "Utility" ];
       };
@@ -27,7 +46,7 @@ in
       xdg.desktopEntries.edit = {
         name = "/";
         comment = "Fuzzel Editor";
-        exec = "sh ${edit-script}";
+        exec = "${edit-script}/bin/fuzzel-edit";
         terminal = false;
         categories = [ "Utility" ];
       };
@@ -43,7 +62,7 @@ in
             placeholder = "Type to search…";
             show-actions = "no";
             match-mode = "fuzzy";
-            terminal = "wezterm";
+            terminal = "rio";
             exit-on-keyboard-focus-loss = "yes";
 
             width = 50;

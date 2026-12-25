@@ -411,15 +411,40 @@ Singleton {
         root.clearError()
         root.hiddenConnecting = true
 
-        const args = ["nmcli", "device", "wifi", "connect", cleanSsid, "hidden", "yes"]
-        if (password && password.length > 0) {
-            args.push("password", password)
-        }
-        if (root.wifiDevice && root.wifiDevice.name) {
-            args.push("ifname", root.wifiDevice.name)
-        }
+        const ifname = (root.wifiDevice && root.wifiDevice.name) ? root.wifiDevice.name : ""
+        const hasPassword = !!(password && password.length > 0)
+        const script = hasPassword
+            ? [
+                "set -euo pipefail",
+                "IFS= read -r pw",
+                "pwfile=$(mktemp)",
+                "trap 'rm -f \"$pwfile\"' EXIT",
+                "chmod 600 \"$pwfile\"",
+                "printf '802-11-wireless-security.psk:%s\\n' \"$pw\" > \"$pwfile\"",
+                "ssid=\"$1\"; ifname=\"$2\"",
+                "nmcli connection delete id \"$ssid\" >/dev/null 2>&1 || true",
+                "add_args=(connection add type wifi con-name \"$ssid\" ssid \"$ssid\" wifi.hidden yes wifi-sec.key-mgmt wpa-psk)",
+                "[ -n \"$ifname\" ] && add_args+=(ifname \"$ifname\")",
+                "nmcli \"${add_args[@]}\" >/dev/null",
+                "nmcli connection up id \"$ssid\" passwd-file \"$pwfile\""
+              ].join("; ")
+            : [
+                "set -euo pipefail",
+                "ssid=\"$1\"; ifname=\"$2\"",
+                "args=(device wifi connect \"$ssid\" hidden yes)",
+                "[ -n \"$ifname\" ] && args+=(ifname \"$ifname\")",
+                "nmcli \"${args[@]}\""
+              ].join("; ")
 
-        hiddenProcComponent.createObject(root, { command: args })
+        const proc = hiddenProcComponent.createObject(root, {
+            command: ["bash", "-c", script, "--", cleanSsid, ifname],
+            stdinEnabled: hasPassword,
+            secretPayload: hasPassword ? (password + "\n") : ""
+        })
+        if (hasPassword && proc) {
+            proc.write(proc.secretPayload)
+            proc.stdinEnabled = false
+        }
     }
 
     function toggleWireguard() {
@@ -727,6 +752,7 @@ Singleton {
     Component {
         id: hiddenProcComponent
         Process {
+            property string secretPayload: ""
             running: true
             stderr: StdioCollector {
                 id: hiddenErr

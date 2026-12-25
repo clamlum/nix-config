@@ -64,11 +64,11 @@ let
         targets = {
           x86_64-linux = {
             arch = "x64";
-            manifestFile = inputs.discord-phoenix-manifest-x64;
+            manifestFile = ../../resources/manifests/discord-phoenix-x64.json;
           };
           aarch64-linux = {
             arch = "arm64";
-            manifestFile = inputs.discord-phoenix-manifest-arm64;
+            manifestFile = ../../resources/manifests/discord-phoenix-arm64.json;
           };
         };
 
@@ -263,15 +263,16 @@ in
   };
 
   perSystem =
-    { pkgs, ... }:
-    let
-      unfreePkgs = import inputs.nixpkgs {
-        system = pkgs.stdenv.hostPlatform.system;
-        config.allowUnfree = true;
-      };
-    in
+    { lib, pkgs, ... }:
     {
-      packages.discord-phoenix = mkDiscordPhoenix unfreePkgs;
+      packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        discord-phoenix = mkDiscordPhoenix (
+          import inputs.nixpkgs {
+            system = pkgs.stdenv.hostPlatform.system;
+            config.allowUnfree = true;
+          }
+        );
+      };
     };
 
   flake.modules.nixos.discord-phoenix =

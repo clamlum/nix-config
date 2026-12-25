@@ -1,9 +1,12 @@
+{ config, ... }:
+let
+  inherit (config.flake.meta) username;
+in
 {
   flake.modules.nixos.greetd =
     { pkgs, lib, config, ... }:
     let
-      users =
-        (lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users)) ++ [ "root" ];
+      users = lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users);
 
       sessionDir = "${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
 
@@ -33,6 +36,16 @@
                 sessions: ($sessions[0] + [{ name: "shell", command: [$shell, "-l"] }])
               }' > $out
           '';
+
+      copyWallpaperScript = pkgs.writeShellScript "greeter-wallpaper-copy" ''
+        set -euo pipefail
+        src=${lib.escapeShellArg config.vars.wallpaperPath}
+        dst="/var/lib/greeter/wallpaper.d/wallpaper"
+        if [ -f "$src" ] && [ ! -L "$src" ]; then
+          ${pkgs.coreutils}/bin/install -m 0640 "$src" "$dst.tmp"
+          ${pkgs.coreutils}/bin/mv -f "$dst.tmp" "$dst"
+        fi
+      '';
     in
     {
       options.greeter.scale = lib.mkOption {
@@ -48,17 +61,22 @@
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
-            ExecStart = "-${pkgs.coreutils}/bin/install -Dm644 ${config.vars.wallpaperPath} /var/lib/greeter/wallpaper";
+            User = username;
+            Group = "greeter";
+            ExecStart = "-${copyWallpaperScript}";
           };
         };
 
-        systemd.tmpfiles.rules = [ "d /var/lib/greeter 0755 greeter greeter -" ];
+        systemd.tmpfiles.rules = [
+          "d /var/lib/greeter 0755 greeter greeter -"
+          "d /var/lib/greeter/wallpaper.d 0750 ${username} greeter -"
+        ];
 
         services.greetd = {
           enable = true;
           settings.default_session = {
             user = "greeter";
-            command = "${pkgs.cage}/bin/cage -d -s -m last -- env QT_SCALE_FACTOR=${config.greeter.scale} QT_WAYLAND_DISABLE_WINDOWDECORATION=1 WALLPAPER_PATH=/var/lib/greeter/wallpaper GREETER_DATA=${greeterData} GREETER_STATE=/var/lib/greeter/state.json ${pkgs.quickshell}/bin/quickshell -p ${../../resources/quickshell}/greeter.qml";
+            command = "${pkgs.cage}/bin/cage -d -s -m last -- env QT_SCALE_FACTOR=${config.greeter.scale} QT_WAYLAND_DISABLE_WINDOWDECORATION=1 WALLPAPER_PATH=/var/lib/greeter/wallpaper.d/wallpaper GREETER_DATA=${greeterData} GREETER_STATE=/var/lib/greeter/state.json ${config.quickshell.package}/bin/quickshell -p ${../../resources/quickshell}/greeter.qml";
           };
         };
       };

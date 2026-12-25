@@ -158,6 +158,25 @@ in
                 --set REQUESTS_CA_BUNDLE "${caBundle}"
             fi
           done
+
+          if [ -d "${pkgs.zed-editor}/share/applications" ]; then
+            if [ -L "$out/share" ]; then
+              rm "$out/share"
+              mkdir -p "$out/share"
+              for entry in "${pkgs.zed-editor}/share/"*; do
+                [ -e "$entry" ] || continue
+                ln -s "$entry" "$out/share/$(basename "$entry")"
+              done
+            fi
+            rm -rf "$out/share/applications"
+            mkdir -p "$out/share/applications"
+            for f in "${pkgs.zed-editor}/share/applications/"*.desktop; do
+              [ -e "$f" ] || continue
+              install -m 644 "$f" "$out/share/applications/$(basename "$f")"
+              substituteInPlace "$out/share/applications/$(basename "$f")" \
+                --replace-quiet "${pkgs.zed-editor}" "$out"
+            done
+          fi
         '';
       };
     in
@@ -165,6 +184,11 @@ in
       home-manager.users.${username}.imports = [
         config.flake.modules.homeManager.zed
       ];
+
+      environment.variables = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        SSL_CERT_FILE = caBundle;
+        REQUESTS_CA_BUNDLE = caBundle;
+      };
 
       environment.systemPackages = [
         zed-wrapped

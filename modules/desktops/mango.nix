@@ -4,8 +4,14 @@ let
 in
 {
   flake.modules.nixos.mango =
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     let
+      qsPkg = config.quickshell.package;
       screencastChooser = pkgs.writeShellApplication {
         name = "quickshell-screencast-chooser";
         runtimeInputs = [
@@ -13,7 +19,7 @@ in
           pkgs.fuzzel
           pkgs.gnused
           pkgs.jq
-          pkgs.quickshell
+          qsPkg
         ];
         text = ''
           tmp="$(mktemp -d "''${XDG_RUNTIME_DIR:-/tmp}/xdpw-qs-XXXXXX")"
@@ -88,13 +94,6 @@ in
 
       services.logind.settings.Login.HandleLidSwitch = "suspend";
 
-      systemd.user.targets.mango-session = {
-        description = "mango compositor session";
-        bindsTo = [ "graphical-session.target" ];
-        wants = [ "graphical-session-pre.target" ];
-        after = [ "graphical-session-pre.target" ];
-      };
-
       nixpkgs.overlays = [
         (_final: prev: {
           xdg-desktop-portal-wlr = prev.xdg-desktop-portal-wlr.overrideAttrs (old: {
@@ -155,8 +154,8 @@ in
         services.swayidle = {
           enable = true;
           events = {
-            lock = "${pkgs.quickshell}/bin/qs ipc call lock activate";
-            before-sleep = "${pkgs.bash}/bin/sh -c '${pkgs.quickshell}/bin/qs ipc call lock activate; ${pkgs.coreutils}/bin/sleep 0.5'";
+            lock = "${qsPkg}/bin/qs ipc call lock activate";
+            before-sleep = "${pkgs.bash}/bin/bash -c '${qsPkg}/bin/qs ipc call lock activate; for _ in 1 2 3 4 5 6 7 8 9 10; do ${pkgs.coreutils}/bin/sleep 0.1; done'";
           };
           timeouts = lib.mkDefault [ ];
         };

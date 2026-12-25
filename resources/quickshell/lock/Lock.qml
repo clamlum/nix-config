@@ -35,7 +35,6 @@ Item {
     IpcHandler {
         target: "lock"
         function activate(): void { lock.locked = true }
-        function forceUnlock(): void { lock.locked = false }
     }
 
     Connections {
