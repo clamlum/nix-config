@@ -15,7 +15,9 @@ let
     m
     // {
       boot = m.boot // {
-        kernelParams = builtins.filter (p: p != "mem_sleep_default=s2idle") m.boot.kernelParams;
+        kernelParams = builtins.filter (
+          p: p != "mem_sleep_default=s2idle" && p != "iomem=relaxed"
+        ) m.boot.kernelParams;
       };
     };
 
@@ -87,7 +89,12 @@ in
     };
 
   flake.modules.nixos.surface =
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     let
       setSchedutilRateLimit = pkgs.writeShellScript "set-schedutil-rate-limit" ''
         for f in /sys/devices/system/cpu/cpufreq/policy*/schedutil/rate_limit_us; do
@@ -115,7 +122,6 @@ in
         # Apps & Terminals
         generic.zed
         generic.kopuz
-        generic.wezterm
         generic.rio
         nixos.fuzzel
         nixos.quickshell
@@ -140,14 +146,35 @@ in
         nixos.wireguard
       ];
 
-      home-manager.users.${username}.home.file.".config/mango/device.conf".source =
-        ../../../resources/mango/surface.conf;
+      home-manager.users.${username} = {
+        home.file.".config/mango/device.conf".source = ../../../resources/mango/surface.conf;
 
-      boot.loader.systemd-boot.enable = true;
-      # /boot ESP is 511 MiB (~485 MiB free after Qualcomm firmware); each
-      # aarch64 kernel (~70 MiB) + initrd (~42 MiB) takes ~115 MiB, so cap
-      # boot entries at 3 to leave headroom during rebuilds.
-      boot.loader.systemd-boot.configurationLimit = 3;
+        services.swayidle.timeouts = [
+          {
+            timeout = 300;
+            command = "${config.quickshell.package}/bin/qs ipc call lock activate";
+          }
+          {
+            timeout = 360;
+            command = "${pkgs.wlopm}/bin/wlopm --off '*'";
+            resumeCommand = "${pkgs.wlopm}/bin/wlopm --on '*'";
+          }
+          {
+            timeout = 900;
+            command = "${pkgs.systemd}/bin/systemctl suspend";
+          }
+        ];
+      };
+
+      boot.loader.systemd-boot = {
+        enable = true;
+        editor = false;
+        edk2-uefi-shell.enable = lib.mkForce false;
+        # /boot ESP is 511 MiB (~485 MiB free after Qualcomm firmware); each
+        # aarch64 kernel (~70 MiB) + initrd (~42 MiB) takes ~115 MiB, so cap
+        # boot entries at 3 to leave headroom during rebuilds.
+        configurationLimit = 3;
+      };
       boot.loader.efi.canTouchEfiVariables = true;
 
       # Use PSCI deep sleep (offlines secondary CPUs) and allow fw_devlink sync_state
@@ -159,17 +186,55 @@ in
         "mem_sleep_default=deep"
         "fw_devlink.sync_state=timeout"
         "quiet"
-        "qcomtee.dyndbg=+p"
       ];
 
       boot.consoleLogLevel = lib.mkForce 4;
 
       networking.hostName = "surface";
 
-      greeter.scale = "1.6";
+      services.openssh.openFirewall = false;
+      networking.nftables.enable = true;
+      networking.firewall = {
+        enable = true;
+        interfaces."wg0" = {
+          allowedTCPPorts = [
+            22
+            27036
+            27037
+            27040
+          ];
+          allowedUDPPorts = [
+            27031
+            27032
+            27033
+            27034
+            27035
+            27036
+          ];
+          allowedTCPPortRanges = [
+            {
+              from = 1714;
+              to = 1764;
+            }
+          ];
+          allowedUDPPortRanges = [
+            {
+              from = 1714;
+              to = 1764;
+            }
+          ];
+        };
+        extraInputRules = ''
+          ip saddr 192.168.2.0/24 tcp dport { 22, 1714-1764, 27036, 27037, 27040 } accept
+          ip saddr 192.168.2.0/24 udp dport { 1714-1764, 27031-27036 } accept
+        '';
+      };
+
+      greeter.scale = "1.5";
 
       quickshell = {
         barSmartAutohideOutputs = [ "eDP-1" ];
+        lockAutohideOutputs = [ "eDP-1" ];
       };
 
       boot.loader.systemd-boot.extraFiles = lib.mkForce (
@@ -214,11 +279,20 @@ in
 
         resumeCommands = ''
           if [ ! -d /run/surface-qcom-hibernate ]; then
-            # Re-probe spi-hid touchpad and re-trigger hidraw so iptsd reattaches.
+            # Re-probe spi-hid touchpad and wait for hidraw enumeration so iptsd reattaches.
             ${pkgs.kmod}/bin/modprobe spi-hid 2>/dev/null || true
+            for _ in $(${pkgs.coreutils}/bin/seq 1 20); do
+              if compgen -G "/sys/bus/hid/drivers/hid-multitouch/*045E:0C77*/hidraw/hidraw*" >/dev/null; then
+                break
+              fi
+              ${pkgs.coreutils}/bin/sleep 0.25
+            done
             ${pkgs.systemd}/bin/udevadm settle --timeout=5 || true
             ${pkgs.systemd}/bin/udevadm trigger --subsystem-match=hidraw --action=add || true
           fi
+
+          # Re-apply schedutil rate_limit_us after deep-sleep secondary CPU cluster re-online.
+          ${setSchedutilRateLimit} || true
 
           # Rebind ath12k_wifi7_pci if it was unbound by the pre-suspend guard.
           dev="0004:01:00.0"
@@ -240,8 +314,15 @@ in
       # (prevents compositor/lockscreen lockups on suspend/resume handoff).
       systemd.services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
 
-      # Give swayidle/quickshell extra headroom to finish locking before sleep.
-      services.logind.settings.Login.InhibitDelayMaxSec = 15;
+      # Give swayidle/quickshell extra headroom to finish locking before sleep, and
+      # ignore single power-button presses (power button is the sole wake source).
+      services.logind.settings.Login = {
+        InhibitDelayMaxSec = 15;
+        HandlePowerKey = "ignore";
+        HandlePowerKeyLongPress = "poweroff";
+      };
+
+      services.power-profiles-daemon.enable = true;
 
       # Log suspend/resume phases and wake IRQs in journalctl, and raise schedutil
       # rate_limit_us from 45us to 1000us (Qualcomm SCMI v2.0 firmware 0x20000 drops
@@ -300,7 +381,8 @@ in
       environment.systemPackages = [
         pkgs.brightnessctl
         pkgs.btop
-        pkgs.cifs-utils
+        pkgs.kdePackages.kdeconnect-kde
+        pkgs.wlopm
       ];
 
       services.upower = {
@@ -309,8 +391,6 @@ in
       };
 
       hardware.bluetooth.enable = true;
-
-      services.blueman.enable = true;
 
       services.udev.extraRules = ''
         # Prevent spurious ~17-36s wakeups (lid switch + USB D+ lines) and empty-port
@@ -338,11 +418,11 @@ in
 
         ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="backlight", \
           RUN+="${pkgs.coreutils}/bin/chown root:video /sys/class/backlight/%k/brightness", \
-          RUN+="${pkgs.coreutils}/bin/chmod 777 /sys/class/backlight/%k/brightness"
+          RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys/class/backlight/%k/brightness"
 
         ACTION=="add", SUBSYSTEM=="leds", KERNEL=="kbd_backlight", \
           RUN+="${pkgs.coreutils}/bin/chown root:video /sys/class/leds/%k/brightness", \
-          RUN+="${pkgs.coreutils}/bin/chmod 777 /sys/class/leds/%k/brightness"
+          RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys/class/leds/%k/brightness"
       '';
 
       programs.virt-manager.enable = true;
@@ -355,6 +435,10 @@ in
         device = "192.168.2.20:/mnt/drive/media/library";
         fsType = "nfs4";
         options = [
+          "_netdev"
+          "soft"
+          "timeo=30"
+          "retrans=2"
           "x-systemd.automount"
           "noauto"
           "x-systemd.idle-timeout=600"
@@ -370,7 +454,7 @@ in
           hostName = "192.168.2.14";
           system = "x86_64-linux";
           sshUser = "nixremote";
-          sshKey = "/home/${username}/.ssh/id_ed25519";
+          sshKey = "/etc/nix/builder_ed25519";
           publicHostKey = "c3NoLWVkMjU1MTkgQUFBQUMzTnphQzFsWkRJMU5URTVBQUFBSUhCSTAyaTk2VWdybmZmV3lpbkhUQVM0M0xROTYvRnd5NTFnS285TktrVXQgcm9vdEBuaXgtY2FjaGUK";
           maxJobs = 16;
           speedFactor = 4;
@@ -386,8 +470,6 @@ in
       nix.settings.builders-use-substitutes = true;
 
       system.stateVersion = "26.11";
-
-      programs.kdeconnect.enable = true;
     };
 
   flake.nixosConfigurations.surface = inputs.nixpkgs.lib.nixosSystem {

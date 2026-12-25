@@ -319,16 +319,23 @@
         '';
       };
 
-      # If hibernation aborts mid-way (e.g. a driver refuses to freeze), systemd
-      # can leave surface-qcom-hibernate.service active. Stop it 10s later so
-      # Wi-Fi, touchpad, SPMI sensors, and DSPs always come back.
+      # Handle suspend-then-hibernate transition (only when actually entering
+      # hibernate, not the initial suspend phase) and recover if hibernation
+      # aborts mid-way leaving surface-qcom-hibernate.service active.
       hibernateRecoverHook = pkgs.writeShellScript "surface-qcom-hibernate-recover" ''
+        if [[ $2 == "suspend-then-hibernate" && ''${SYSTEMD_SLEEP_ACTION:-} == "hibernate" ]]; then
+          if [[ $1 == "pre" ]]; then
+            ${lib.getExe hibernateDriversScript} pre || true
+          elif [[ $1 == "post" ]]; then
+            ${lib.getExe hibernateDriversScript} post || true
+          fi
+        fi
+
         if [[ $1 == "post" ]]; then
           case ''${SYSTEMD_SLEEP_ACTION:-$2} in
             hibernate | hybrid-sleep | suspend-then-hibernate)
               if ${pkgs.systemd}/bin/systemctl is-active --quiet surface-qcom-hibernate.service; then
                 ${pkgs.systemd}/bin/systemd-run --quiet --no-block --collect --on-active=10 \
-                  --unit=surface-qcom-hibernate-recover \
                   ${pkgs.systemd}/bin/systemctl --no-block stop surface-qcom-hibernate.service || true
               fi
               ;;
@@ -357,17 +364,14 @@
           "sleep.target"
           "systemd-hibernate.service"
           "systemd-hybrid-sleep.service"
-          "systemd-suspend-then-hibernate.service"
         ];
         wantedBy = [
           "hibernate.target"
           "hybrid-sleep.target"
-          "suspend-then-hibernate.target"
         ];
         requiredBy = [
           "systemd-hibernate.service"
           "systemd-hybrid-sleep.service"
-          "systemd-suspend-then-hibernate.service"
         ];
         unitConfig.StopWhenUnneeded = true;
         serviceConfig = {

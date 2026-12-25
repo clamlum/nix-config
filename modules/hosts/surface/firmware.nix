@@ -2,53 +2,33 @@
   flake.modules.nixos.surface-firmware =
     { pkgs, lib, ... }:
     let
-      sl7-firmware = pkgs.stdenvNoCC.mkDerivation {
-        pname = "surface-laptop-7-firmware";
-        version = "26100.25.013.35106.0";
+      fwFiles = [
+        "adsp_dtbs.elf"
+        "adspr.jsn"
+        "adsps.jsn"
+        "adspua.jsn"
+        "battmgr.jsn"
+        "cdsp_dtbs.elf"
+        "cdspr.jsn"
+        "qcadsp8380.mbn"
+        "qccdsp8380.mbn"
+        "qcdxkmsuc8380.mbn"
+      ];
 
-        src = pkgs.fetchurl {
-          url = "https://mirror.clamlum.com/surface/SurfaceLaptop7_ARM_Win11_26100_26.101.6391.0.msi";
-          hash = "sha256-TEZAIF+hgcx6ybwUw1kD0xR1N8virolAuirejnriUwU=";
-        };
-
-        nativeBuildInputs = [ pkgs.msitools ];
-        dontUnpack = true;
-
-        fwFiles = [
-          "adsp_dtbs.elf"
-          "adspr.jsn"
-          "adsps.jsn"
-          "adspua.jsn"
-          "battmgr.jsn"
-          "cdsp_dtbs.elf"
-          "cdspr.jsn"
-          "qcadsp8380.mbn"
-          "qccdsp8380.mbn"
-          "qcdxkmsuc8380.mbn"
-        ];
-
-        buildPhase = ''
-          runHook preBuild
-          mkdir extracted
-          msiextract -C extracted "$src"
-          search_path="extracted/SurfaceUpdate"
-          mkdir -p out/qcom/x1e80100/microsoft
-          for f in $fwFiles; do
-            fw_path=$(find "$search_path" -type f -name "$f" -print -quit)
-            [[ -n "$fw_path" ]] && cp -v "$fw_path" "out/qcom/x1e80100/microsoft/"
-          done
-          runHook postBuild
-        '';
-
-        installPhase = ''
-          runHook preInstall
-          mkdir -p $out/lib/firmware
-          cp -r out/qcom $out/lib/firmware/
-          runHook postInstall
-        '';
-
-        meta.license = lib.licenses.unfree;
-      };
+      # Reuse the already-extracted x1e80100-firmware (from surface.nix overlay)
+      # instead of downloading and extracting the 500+ MiB MSI a second time.
+      sl7-firmware = pkgs.runCommand "surface-laptop-7-firmware" { } ''
+        src="${pkgs.x1e80100-firmware}/lib/firmware/qcom/x1e80100/microsoft/Romulus"
+        dst="$out/lib/firmware/qcom/x1e80100/microsoft"
+        mkdir -p "$dst"
+        for f in ${lib.escapeShellArgs fwFiles}; do
+          if [ ! -e "$src/$f" ]; then
+            echo "surface-firmware: missing expected file $src/$f" >&2
+            exit 1
+          fi
+          ln -s "$src/$f" "$dst/$f"
+        done
+      '';
     in
     {
       hardware.firmware = [ sl7-firmware ];

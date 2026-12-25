@@ -36,15 +36,18 @@
       fileSystems."/.swapvol" = {
         device = "/dev/disk/by-label/nixos";
         fsType = "btrfs";
-        options = [ "subvol=@swap" ];
+        options = [
+          "subvol=@swap"
+          "noatime"
+        ];
       };
 
       fileSystems."/boot" = {
         device = "/dev/disk/by-label/boot";
         fsType = "vfat";
         options = [
-          "fmask=0022"
-          "dmask=0022"
+          "fmask=0077"
+          "dmask=0077"
         ];
       };
 
@@ -87,9 +90,16 @@
         }
       ];
 
+      zramSwap = {
+        enable = true;
+        algorithm = "zstd";
+        priority = 100;
+      };
+
       boot.initrd.luks.devices."cryptroot" = {
         device = "/dev/disk/by-uuid/f1f49a44-1f23-4301-b3a8-568d1c56f4ee";
         allowDiscards = true;
+        bypassWorkqueues = true;
       };
 
       nixpkgs.hostPlatform = lib.mkDefault "aarch64-linux";

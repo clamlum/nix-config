@@ -2,8 +2,13 @@
   flake.modules.nixos.surface =
     { pkgs, ... }:
     {
+      # Re-apply per-device Bluetooth public address whenever hci0 is added/reset.
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="bluetooth", KERNEL=="hci0", TAG+="systemd", ENV{SYSTEMD_WANTS}="bt-public-addr.service"
+      '';
+
       systemd.services.bt-public-addr = {
-        description = "Set stable Bluetooth public address";
+        description = "Set stable per-device Bluetooth public address";
         wantedBy = [ "bluetooth.service" ];
         before = [ "bluetooth.service" ];
         path = [
@@ -13,16 +18,20 @@
         ];
         serviceConfig = {
           Type = "oneshot";
-          RemainAfterExit = true;
           TimeoutStartSec = 45;
         };
         script = ''
-          for i in $(seq 1 30); do
+          # Derive a deterministic locally-administered unicast MAC (02:xx:xx:xx:xx:xx)
+          # from /etc/machine-id instead of using a public placeholder address.
+          hash="$(sha256sum /etc/machine-id | cut -c1-10)"
+          mac="02:''${hash:0:2}:''${hash:2:2}:''${hash:4:2}:''${hash:6:2}:''${hash:8:2}"
+
+          for _ in $(seq 1 30); do
             if btmgmt info 2>/dev/null | grep -q '^hci0:'; then
               exit 0
             fi
             if btmgmt config 2>/dev/null | grep -q '^hci0:'; then
-              timeout 10 btmgmt --index 0 public-addr 02:11:22:33:44:55 && exit 0
+              timeout 10 btmgmt --index 0 public-addr "$mac" && exit 0
             fi
             sleep 1
           done

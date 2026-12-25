@@ -150,14 +150,18 @@ in
             fsck.vfat -vn "$out"
           '';
 
-      makeIsoScript = pkgs.writeText "make-surface-iso9660-image.sh" (
-        builtins.replaceStrings
-          [ "-isohybrid-gpt-basdat" ]
-          [
-            "-append_partition 2 0xef ${efiImg} -appended_part_as_gpt -iso_mbr_part_type 0x00"
-          ]
-          (builtins.readFile "${modulesPath}/../lib/make-iso9660-image.sh")
-      );
+      upstreamMakeIsoScript = builtins.readFile "${modulesPath}/../lib/make-iso9660-image.sh";
+      patchedMakeIsoScript = builtins.replaceStrings
+        [ "-isohybrid-gpt-basdat" ]
+        [
+          "-append_partition 2 0xef ${efiImg} -appended_part_as_gpt -iso_mbr_part_type 0x00"
+        ]
+        upstreamMakeIsoScript;
+      makeIsoScript =
+        assert lib.assertMsg (
+          patchedMakeIsoScript != upstreamMakeIsoScript
+        ) "surface-iso: expected '-isohybrid-gpt-basdat' in make-iso9660-image.sh";
+        pkgs.writeText "make-surface-iso9660-image.sh" patchedMakeIsoScript;
 
       isoContents =
         (builtins.filter (
@@ -240,7 +244,11 @@ in
 
       services.openssh = {
         enable = true;
-        settings.PermitRootLogin = "prohibit-password";
+        settings = {
+          PasswordAuthentication = false;
+          KbdInteractiveAuthentication = false;
+          PermitRootLogin = "prohibit-password";
+        };
       };
 
       users.users.nixos.openssh.authorizedKeys.keys = [
@@ -257,7 +265,7 @@ in
           "nix-command"
           "flakes"
         ];
-        extra-substituters = [ "https://cache.clamlum.com" ];
+        extra-substituters = [ "https://cache.clamlum.com?priority=10" ];
         extra-trusted-public-keys = [
           "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
         ];

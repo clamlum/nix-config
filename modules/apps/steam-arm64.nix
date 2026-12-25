@@ -1,11 +1,9 @@
-{ inputs, ... }:
+{ config, inputs, ... }:
 let
   mkSteamArm64 =
     pkgs:
     let
-      pkgsStable = import inputs.nixpkgs-stable {
-        system = pkgs.stdenv.hostPlatform.system;
-      };
+      pkgsStable = config.flake.stablePkgs.${pkgs.stdenv.hostPlatform.system};
     in
     pkgs.callPackage (
       {
@@ -716,21 +714,6 @@ in
           pkgs.steam-arm64.runtimeLibraries
           ++ [ config.hardware.graphics.package ]
           ++ config.hardware.graphics.extraPackages;
-      };
-
-      # Steam Remote Play + Local Network Game Transfers.
-      networking.firewall = {
-        allowedTCPPorts = [
-          27036
-          27037
-          27040
-        ];
-        allowedUDPPortRanges = [
-          {
-            from = 27031;
-            to = 27036;
-          }
-        ];
       };
     };
 }
