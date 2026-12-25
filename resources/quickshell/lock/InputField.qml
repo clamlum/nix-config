@@ -106,12 +106,6 @@ Item {
                     radius: width / 2
                     antialiasing: true
                     color: root.fontColor
-                    opacity: 0
-
-                    Component.onCompleted: opacity = 1
-                    Behavior on opacity {
-                        NumberAnimation { duration: 100 }
-                    }
                 }
             }
         }
