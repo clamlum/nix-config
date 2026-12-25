@@ -37,7 +37,6 @@ in
         pkgs.easyeffects
         pkgs.playerctl
         pkgs.picard
-        pkgs.libsForQt5.qt5ct
 
         pkgs.wl-clipboard
         pkgs.p7zip
