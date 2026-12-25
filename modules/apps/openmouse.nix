@@ -27,17 +27,17 @@
           libayatana-appindicator
           libxkbcommon
           libxcb
-          libX11
+          libx11
         ];
 
         runtimeLibs = with pkgs; [
           libglvnd
           libxkbcommon
           wayland
-          libX11
-          libXcursor
-          libXi
-          libXrandr
+          libx11
+          libxcursor
+          libxi
+          libxrandr
           libayatana-appindicator
         ];
 
@@ -60,7 +60,7 @@
           name = "openmouse-udev-rules";
           destination = "/etc/udev/rules.d/70-openmouse.rules";
           text = ''
-            KERNEL=="hidraw*", SUBSYSTEM=="hidraw", TAG+="uaccess"
+            SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3367", TAG+="uaccess"
           '';
         })
       ];

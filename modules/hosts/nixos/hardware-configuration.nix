@@ -23,7 +23,7 @@
         "usb_storage"
         "sd_mod"
       ];
-      boot.initrd.kernelModules = [ ];
+      boot.initrd.kernelModules = [ "amdgpu" ];
       boot.kernelModules = [ "kvm-amd" ];
       boot.extraModulePackages = [ ];
 
@@ -32,7 +32,7 @@
         fsType = "btrfs";
         options = [
           "subvol=@"
-          "compress=zstd"
+          "compress=zstd:1"
           "noatime"
         ];
       };
@@ -42,7 +42,7 @@
         fsType = "btrfs";
         options = [
           "subvol=@home"
-          "compress=zstd"
+          "compress=zstd:1"
           "noatime"
         ];
       };
@@ -52,7 +52,7 @@
         fsType = "btrfs";
         options = [
           "subvol=@nix"
-          "compress=zstd"
+          "compress=zstd:1"
           "noatime"
         ];
       };
@@ -62,7 +62,7 @@
         fsType = "btrfs";
         options = [
           "subvol=@log"
-          "compress=zstd"
+          "compress=zstd:1"
           "noatime"
         ];
       };
@@ -71,8 +71,8 @@
         device = "/dev/disk/by-label/boot";
         fsType = "vfat";
         options = [
-          "fmask=0022"
-          "dmask=0022"
+          "fmask=0077"
+          "dmask=0077"
         ];
       };
       fileSystems."/.swapvol" = {
@@ -86,6 +86,11 @@
           device = "/.swapvol/swapfile";
         }
       ];
+
+      zramSwap = {
+        enable = true;
+        algorithm = "zstd";
+      };
 
       nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
       hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

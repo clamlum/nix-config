@@ -1,26 +1,26 @@
+{ config, ... }:
+let
+  inherit (config.flake.meta) username;
+in
 {
   flake.modules.nixos.nixos =
     { pkgs, ... }:
     {
       programs.virt-manager.enable = true;
 
-      users.groups.libvirtd.members = [ "clamt" ];
+      users.groups.libvirtd.members = [ username ];
 
       virtualisation.libvirtd = {
         enable = true;
         qemu = {
           package = pkgs.qemu_kvm;
-          runAsRoot = true;
           swtpm.enable = true;
         };
       };
 
-      systemd.tmpfiles.rules = [ "L+ /var/lib/qemu - - - - ${pkgs.qemu}/share/qemu" ];
-
       virtualisation.spiceUSBRedirection.enable = true;
 
       environment.systemPackages = with pkgs; [
-        qemu
         dnsmasq
         nftables
         docker-compose
@@ -38,6 +38,7 @@
 
       virtualisation.podman = {
         enable = true;
+        dockerSocket.enable = true;
         defaultNetwork.settings.dns_enabled = true;
       };
     };

@@ -11,7 +11,6 @@ in
       environment.systemPackages = [
         pkgs.protonup-qt
         pkgs.prismlauncher
-        pkgs.jdk25
         pkgs.mangohud
         pkgs.wineWow64Packages.stable
         pkgs.winetricks
@@ -34,8 +33,6 @@ in
         capSysNice = false;
       };
 
-      programs.firejail.enable = true;
-
       boot.kernelModules = [ "ntsync" ];
 
       programs.gamemode = {
@@ -44,11 +41,6 @@ in
           general = {
             inhibit_screensaver = 0;
             renice = 10;
-          };
-          gpu = {
-            apply_gpu_optimisations = "accept-responsibility";
-            gpu_device = 1;
-            amd_performance_level = "high";
           };
         };
       };
@@ -59,7 +51,7 @@ in
         enable = true;
         config = {
           default_sched = "scx_lavd";
-          default_Mode = "Gaming";
+          default_mode = "Gaming";
         };
       };
     };

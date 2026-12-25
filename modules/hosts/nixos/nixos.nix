@@ -22,10 +22,8 @@ in
         # Apps & Terminals
         generic.zed
         generic.kopuz
-        generic.wezterm
         generic.rio
         nixos.ladybird
-        nixos.android
         nixos.gaming
         nixos.obs
         nixos.discord
@@ -65,14 +63,17 @@ in
         crosshairOutputs = [ "HDMI-A-1" ];
       };
 
-      boot.loader.systemd-boot.enable = true;
+      boot.loader.systemd-boot = {
+        enable = true;
+        configurationLimit = 2;
+      };
       boot.loader.efi.canTouchEfiVariables = true;
 
       fileSystems."/mnt/Games" = {
         device = "/dev/disk/by-uuid/8ed76560-53e7-4b1d-99df-80f4e0f0d27d";
         fsType = "btrfs";
         options = [
-          "compress=zstd"
+          "compress=zstd:1"
           "noatime"
           "nofail"
           "x-gvfs-show"
@@ -93,14 +94,7 @@ in
 
       boot.kernelPackages = pkgs.linuxPackages_latest;
 
-      networking.firewall = {
-        enable = true;
-        allowedTCPPorts = [ 25565 ];
-        allowedUDPPorts = [
-          8800
-          25565
-        ];
-      };
+      networking.firewall.enable = true;
 
       services.sunshine = {
         enable = true;
@@ -121,15 +115,16 @@ in
          MOUSE_DPI=10000@1000
       '';
 
-      powerManagement.cpuFreqGovernor = "performance";
-
       boot.supportedFilesystems = [ "nfs" ];
 
-      environment.systemPackages = [ pkgs.cifs-utils ];
       fileSystems."/mnt/share" = {
         device = "192.168.2.20:/mnt/drive/media/library";
         fsType = "nfs4";
         options = [
+          "_netdev"
+          "soft"
+          "timeo=50"
+          "retrans=3"
           "x-systemd.automount"
           "noauto"
           "x-systemd.idle-timeout=600"
@@ -140,38 +135,17 @@ in
       };
 
       hardware.i2c.enable = true;
+      services.hardware.openrgb.enable = true;
+      users.users.${username}.extraGroups = [ "i2c" ];
 
       programs.gpu-screen-recorder = {
         enable = true;
         ui.enable = true;
       };
 
-      services.monado = {
-        enable = true;
-        defaultRuntime = true;
-      };
-
-      systemd.user.services.monado.environment = {
-        STEAMVR_LH_ENABLE = "0";
-        XRT_COMPOSITOR_COMPUTE = "1";
-        WMR_HANDTRACKING = "0";
-      };
-
-      services.udev.packages = [ pkgs.monado ];
-
-      services.tailscale.enable = true;
-
       programs.kdeconnect.enable = true;
 
       hardware.bluetooth.enable = true;
-
-      services.blueman.enable = true;
-
-      services.udev.extraRules = ''
-        KERNEL=="hidraw*", ATTRS{idVendor}=="3367", ATTRS{idProduct}=="1970", GROUP="input", MODE="0660"
-      '';
-
-      users.users.${username}.extraGroups = [ "input" ];
 
       boot.kernelParams = [ "amdgpu.dcfeaturemask=0x402" ];
     };
