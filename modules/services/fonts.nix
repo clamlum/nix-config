@@ -36,6 +36,7 @@
           ];
 
           monospace = [
+            "JetBrainsMono Nerd Font"
             "Noto Sans Mono"
           ];
 

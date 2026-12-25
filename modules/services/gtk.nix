@@ -1,7 +1,3 @@
-{ config, ... }:
-let
-  inherit (config.flake.meta) username;
-in
 {
   flake.modules.nixos.gtk =
     { pkgs, ... }:
@@ -11,10 +7,6 @@ in
       environment.systemPackages = [
         pkgs.glib
         pkgs.gsettings-desktop-schemas
-        pkgs.gnome-themes-extra
-        pkgs.adwaita-icon-theme
       ];
-
-      home-manager.users.${username}.gtk.gtk2.force = true;
     };
 }

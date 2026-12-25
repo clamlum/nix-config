@@ -1,16 +1,21 @@
 { inputs, ... }:
 let
-  mkStable =
-    pkgs:
+  stablePkgs = inputs.nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
+    system:
     import inputs.nixpkgs-stable {
-      system = pkgs.stdenv.hostPlatform.system;
+      inherit system;
       config.allowUnfree = true;
-    };
+    }
+  );
 in
 {
+  flake.stablePkgs = stablePkgs;
+
   flake.modules.generic.pkgs-global =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
+      environment.variables.RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+
       environment.systemPackages = [
         pkgs.python3
         pkgs.rustc
@@ -18,7 +23,7 @@ in
         pkgs.cargo
 
         pkgs.mpv
-        pkgs.ffmpeg
+        (lib.lowPrio pkgs.ffmpeg)
 
         pkgs.antigravity-cli
         pkgs.antigravity-hub
@@ -30,7 +35,7 @@ in
   flake.modules.nixos.pkgs-linux =
     { pkgs, ... }:
     let
-      stable = mkStable pkgs;
+      stable = stablePkgs.${pkgs.stdenv.hostPlatform.system};
     in
     {
       environment.systemPackages = [
@@ -55,11 +60,15 @@ in
   flake.modules.nixos.pkgs-nixos =
     { pkgs, ... }:
     {
+      programs.localsend = {
+        enable = true;
+        openFirewall = true;
+      };
+
       environment.systemPackages = [
         pkgs.gradle_9
         pkgs.jdk25
         pkgs.idea
-        pkgs.localsend
         pkgs.ddcutil
         pkgs.openrgb
       ];

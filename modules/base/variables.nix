@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config.flake.meta) username;
+in
 {
   flake.modules.nixos.variables =
     { lib, ... }:
@@ -14,8 +18,8 @@
       };
 
       config = {
-        vars.wallpaperPath = "/home/clamt/Pictures/wallpapers/353544.jpg";
-        vars.configPath = "$HOME/nix-config";
+        vars.wallpaperPath = "/home/${username}/Pictures/wallpapers/353544.jpg";
+        vars.configPath = "/home/${username}/nix-config";
       };
     };
 }

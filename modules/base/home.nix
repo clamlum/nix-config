@@ -13,7 +13,7 @@ in
       home.stateVersion = "25.11";
 
       home.file.".config/nix/nix.conf".text = ''
-        experimental-features = nix-command flakes
+        extra-experimental-features = nix-command flakes pipe-operators
       '';
 
       home.file.".config/nixpkgs/config.nix".text = ''
@@ -31,6 +31,8 @@ in
     };
 
   flake.modules.nixos.home = {
+    home-manager.useGlobalPkgs = true;
+    home-manager.useUserPackages = true;
     home-manager.users.${username}.imports = [
       config.flake.modules.homeManager.base
     ];
@@ -42,6 +44,8 @@ in
       home = "/Users/${username}";
     };
 
+    home-manager.useGlobalPkgs = true;
+    home-manager.useUserPackages = true;
     home-manager.users.${username}.imports = [
       config.flake.modules.homeManager.base
     ];

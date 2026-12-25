@@ -1,16 +1,28 @@
+{ config, ... }:
+let
+  inherit (config.flake.meta) username;
+in
 {
   flake.modules.nixos.configuration =
-    { config, ... }:
+    { config, lib, ... }:
     {
       nix.settings = {
-        trusted-users = [
-          "root"
-          "@wheel"
-        ];
-        extra-substituters = [ "https://cache.clamlum.com" ];
+        trusted-users = [ "root" ];
+        extra-substituters = [ "https://cache.clamlum.com?priority=10" ];
         extra-trusted-public-keys = [
           "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
         ];
+      };
+
+      nix.gc = {
+        automatic = lib.mkDefault true;
+        dates = lib.mkDefault "weekly";
+        options = lib.mkDefault "--delete-older-than 14d";
+      };
+
+      services.btrfs.autoScrub = {
+        enable = lib.mkDefault true;
+        interval = lib.mkDefault "monthly";
       };
 
       networking.networkmanager.enable = true;
@@ -22,7 +34,15 @@
         "net.ipv4.conf.default.arp_announce" = 2;
       };
 
-      services.openssh.enable = true;
+      services.openssh = {
+        enable = true;
+        openFirewall = lib.mkDefault true;
+        settings = {
+          PasswordAuthentication = false;
+          KbdInteractiveAuthentication = false;
+          PermitRootLogin = "no";
+        };
+      };
 
       time.timeZone = "Pacific/Auckland";
       i18n.defaultLocale = "en_US.UTF-8";
@@ -36,7 +56,7 @@
         LC_TIME = "en_NZ.UTF-8";
       };
 
-      users.users.clamt = {
+      users.users.${username} = {
         isNormalUser = true;
         extraGroups = [
           "networkmanager"
@@ -50,6 +70,10 @@
       };
 
       programs.nix-ld.enable = true;
+
+      # Avoid pulling huge HTML doc outputs (e.g. python3-doc) into system-path;
+      # keeps man pages enabled.
+      documentation.doc.enable = false;
 
       environment.pathsToLink = [
         "/share/applications"

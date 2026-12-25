@@ -8,7 +8,6 @@ in
     {
       home.packages = [
         pkgs.kdePackages.breeze
-        pkgs.adwaita-icon-theme
         pkgs.dconf
       ];
 
@@ -23,13 +22,14 @@ in
 
       gtk = {
         enable = true;
+        gtk2.force = true;
         theme = {
           name = "Adwaita-dark";
           package = pkgs.gnome-themes-extra;
         };
         iconTheme = {
-          name = "Adwaita";
-          package = pkgs.adwaita-icon-theme;
+          name = "breeze-dark";
+          package = pkgs.kdePackages.breeze-icons;
         };
         gtk3.extraConfig = {
           gtk-application-prefer-dark-theme = true;

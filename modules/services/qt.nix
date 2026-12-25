@@ -45,7 +45,6 @@ in
           wheel_scroll_lines=3
 
           [Troubleshooting]
-          force_raster_widgets=1
           ignored_applications=@Invalid()
         '';
     in
