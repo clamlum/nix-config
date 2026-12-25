@@ -64,6 +64,19 @@ let
         } // lib.optionalAttrs isDarwin {
           # [top/bottom, left/right] inner panel padding
           panel.padding = lib.mkDefault [ 28 0 ];
+        } // lib.optionalAttrs (!isDarwin) {
+          bindings.keys = lib.mkDefault [
+            {
+              key = "insert";
+              "with" = "control";
+              action = "Copy";
+            }
+            {
+              key = "insert";
+              "with" = "shift";
+              action = "Paste";
+            }
+          ];
         };
       };
     }
