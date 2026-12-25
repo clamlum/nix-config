@@ -67,30 +67,6 @@
         "url": "https://git.scug.io/nikkuss/pkgs.git"
       }
     },
-    "discord-phoenix-manifest-arm64": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-trmNdXsigqH+rKwlYSrWL9lupn1akhYKxCIQGFg7j1Y=",
-        "type": "file",
-        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=arm64&channel=development&platform=linux"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=arm64&channel=development&platform=linux"
-      }
-    },
-    "discord-phoenix-manifest-x64": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-lA5th2Xi+PdyMdjK8SF/5YHhBUigzOUV21i+tkZlGm4=",
-        "type": "file",
-        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=x64&channel=development&platform=linux"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://updates.discord.com/distributions/phoenix/manifests/latest?arch=x64&channel=development&platform=linux"
-      }
-    },
     "discord-phoenix-patcher": {
       "flake": false,
       "locked": {
@@ -109,8 +85,7 @@
     },
     "eac": {
       "inputs": {
-        "nix-cachyos-kernel": "nix-cachyos-kernel",
-        "nixpkgs": "nixpkgs_2"
+        "nix-cachyos-kernel": "nix-cachyos-kernel"
       },
       "locked": {
         "path": "./eac",
@@ -224,24 +199,6 @@
         "type": "github"
       }
     },
-    "flake-parts_4": {
-      "inputs": {
-        "nixpkgs-lib": "nixpkgs-lib_4"
-      },
-      "locked": {
-        "lastModified": 1782949081,
-        "narHash": "sha256-vp6Y/Grm98ESt6ceOkWiHWyZRDV3J1RID4w+6NWK9yA=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "17c9d6cdfc60c64f4ee8d306f9bc0b4ccb51481e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -328,11 +285,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798047849,
-        "narHash": "sha256-2i31FPtlkkKcV4AMkHLDzn9FttfS43mB614vQ1CWMcY=",
+        "lastModified": 1798081427,
+        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "ed41c13dd52700787c21d860c1a916e142d2bd44",
+        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
         "type": "github"
       },
       "original": {
@@ -357,33 +314,18 @@
         "type": "github"
       }
     },
-    "import-tree_2": {
-      "locked": {
-        "lastModified": 1784254960,
-        "narHash": "sha256-iI88R3wHz8wTKQb5orvpc51L/Xr64AJyxid/0MKa/b8=",
-        "owner": "vic",
-        "repo": "import-tree",
-        "rev": "4ebb10ae17d5f1ad366e7aef5b92cb8eecf24f69",
-        "type": "github"
-      },
-      "original": {
-        "owner": "vic",
-        "repo": "import-tree",
-        "type": "github"
-      }
-    },
     "kopuz": {
       "inputs": {
         "crane": "crane",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_2",
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798050733,
-        "narHash": "sha256-Yh1yyOqVetwfAoGXx7PpuK50R4eqkxveuXWJhwRI+iw=",
+        "lastModified": 1798150565,
+        "narHash": "sha256-ADkrk3DNLSS9OKcDzKIlW/+3drfVjzjao+91IxHs/pk=",
         "ref": "refs/heads/master",
-        "rev": "26cfcb79782611253d488aafed13d1279d572aa3",
-        "revCount": 1875,
+        "rev": "a846a9f67bce7aff65ad41e8453d435d2b55c1f5",
+        "revCount": 1879,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -392,18 +334,6 @@
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
-      }
-    },
-    "kopuz-releases": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-cSNJSIb5RMk9N7D1cdiywF7k0/MZOPab52U0C6JSYig=",
-        "type": "file",
-        "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10"
       }
     },
     "ladybird-pr": {
@@ -468,14 +398,16 @@
     },
     "luciole": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": [
+          "nixpkgs"
+        ]
       },
       "locked": {
-        "lastModified": 1798067195,
-        "narHash": "sha256-2xlWwzNGMJlpNbSJlh1EVNi1hCF+Ppd+mLS6Ih8otF0=",
+        "lastModified": 1798147730,
+        "narHash": "sha256-kaAXKUAAtqNYkIb3HJeMvbA5V65EkLpBl/z9vE4rkoo=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "4166078ef2d2053b29b4994a2b3a6aaf72327cff",
+        "rev": "a464c8ffe9d1814eccd499f53a93901bef4ddc02",
         "type": "github"
       },
       "original": {
@@ -493,11 +425,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1798016272,
-        "narHash": "sha256-DR46n3rKLrKCISTGlTqqLFu16+ncZ8KFNzpjewedFF4=",
+        "lastModified": 1798189413,
+        "narHash": "sha256-pzdU4JVfmNosXnDpIY6IuqxT8QSIN2EeAvo70/MXEYQ=",
         "owner": "mangowm",
         "repo": "mango",
-        "rev": "012fbc6b4caffd4bb316e2eaa458391398162639",
+        "rev": "d54a648fb198742e17fcc2b9a6c9eed1e2438d8d",
         "type": "github"
       },
       "original": {
@@ -535,33 +467,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797826184,
-        "narHash": "sha256-F3Q/AtsAfCZYh64tM68Z9QYr+jjX+nSj7g2GjlFd0eo=",
+        "lastModified": 1798120042,
+        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "b5cf18e386c429d26c9e53d47b03da68cf2121a0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-darwin",
-        "ref": "master",
-        "repo": "nix-darwin",
-        "type": "github"
-      }
-    },
-    "nix-darwin_2": {
-      "inputs": {
-        "nixpkgs": [
-          "paneru",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1785389976,
-        "narHash": "sha256-0tLW8Ff5yt8AH97jw4ZpFJ0OCJ122zIlgWGDmOfU/VU=",
-        "owner": "nix-darwin",
-        "repo": "nix-darwin",
-        "rev": "15abb8c98f336cd8bd840d71059adebabe60bf04",
+        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
         "type": "github"
       },
       "original": {
@@ -578,11 +488,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797338853,
-        "narHash": "sha256-jWY3qgeVmPD37M263jTyQ5uQy+YU4+sWy8lB3MHtqfI=",
+        "lastModified": 1798166264,
+        "narHash": "sha256-bdUSluiFW641w+kz+KPA7kbCQJuRvoRh4zcdx2WLr+4=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "fc3e6579bb446e6bbdc8f0f11aea149e350fe8f6",
+        "rev": "7689a824420d36f24e1c1c444951486f3cbd14ef",
         "type": "github"
       },
       "original": {
@@ -672,21 +582,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-lib_4": {
-      "locked": {
-        "lastModified": 1782614948,
-        "narHash": "sha256-ePjCwr1sNm9NYUqywL7QfK3JnlS015msC+eBu2zKlp8=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "rev": "db3f255737b94216eb71cce308e2912cf6bc2d7c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "type": "github"
-      }
-    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1797892221,
@@ -705,22 +600,6 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_3": {
-      "locked": {
         "lastModified": 1791179034,
         "narHash": "sha256-C9upu7DiyqMGzdnVbapqVYx2QvBXubxyrhSKV3C+Ngo=",
         "rev": "494ce7fd23ff6a5dff39e1fb11e9b6f2ac74bf25",
@@ -732,26 +611,13 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_3": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-vaHcLEvJYSWZxA8JACbMyoInlrige/XJbC8mJBsitds=",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1143916.23bf3288d87f/nixexprs.tar.zst"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
-      }
-    },
-    "nixpkgs_5": {
-      "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "lastModified": 1798133650,
+        "narHash": "sha256-2rvXFYkA23euPm2t5DRYd3QPDFRqZ29gRciOCJCUpuU=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "type": "github"
       },
       "original": {
@@ -780,9 +646,15 @@
     "paneru": {
       "inputs": {
         "crane": "crane_3",
-        "flake-parts": "flake-parts_4",
-        "import-tree": "import-tree_2",
-        "nix-darwin": "nix-darwin_2",
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "import-tree": [
+          "import-tree"
+        ],
+        "nix-darwin": [
+          "nix-darwin"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ]
@@ -826,8 +698,6 @@
     "root": {
       "inputs": {
         "custom-pkgs": "custom-pkgs",
-        "discord-phoenix-manifest-arm64": "discord-phoenix-manifest-arm64",
-        "discord-phoenix-manifest-x64": "discord-phoenix-manifest-x64",
         "discord-phoenix-patcher": "discord-phoenix-patcher",
         "eac": "eac",
         "egl-umu": "egl-umu",
@@ -836,7 +706,6 @@
         "home-manager": "home-manager",
         "import-tree": "import-tree",
         "kopuz": "kopuz",
-        "kopuz-releases": "kopuz-releases",
         "ladybird-pr": "ladybird-pr",
         "lanzaboote": "lanzaboote",
         "launchslop": "launchslop",
@@ -845,7 +714,7 @@
         "nix-darwin": "nix-darwin",
         "nix-wrapper-modules": "nix-wrapper-modules",
         "nixos-avf": "nixos-avf",
-        "nixpkgs": "nixpkgs_5",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-stable": "nixpkgs-stable",
         "openmouse-bridge": "openmouse-bridge",
         "paneru": "paneru",

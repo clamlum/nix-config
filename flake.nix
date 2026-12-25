@@ -25,6 +25,11 @@
 
     x1e-nixos.url = "git+https://git.scug.io/nikkuss/x1e-nixos.git";
 
+    nixos-avf = {
+      url = "github:nix-community/nixos-avf";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     custom-pkgs = {
       url = "git+https://git.scug.io/nikkuss/pkgs.git?rev=16337d91437112608a4ac8c079f1539d58a86d51";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -34,17 +39,15 @@
       url = "git+https://github.com/kopuz-org/kopuz?submodules=1";
     };
 
-    kopuz-releases = {
-      url = "file+https://api.github.com/repos/Kopuz-org/kopuz/releases?per_page=10";
-      flake = false;
-    };
-
     helium = {
       url = "github:clamlum/helium-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    luciole.url = "github:noctalia-dev/luciole";
+    luciole = {
+      url = "github:noctalia-dev/luciole";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     lanzaboote = {
       url = "github:nix-community/lanzaboote";
@@ -75,16 +78,6 @@
       flake = false;
     };
 
-    discord-phoenix-manifest-x64 = {
-      url = "file+https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=x64&channel=development";
-      flake = false;
-    };
-
-    discord-phoenix-manifest-arm64 = {
-      url = "file+https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=arm64&channel=development";
-      flake = false;
-    };
-
     egl-umu = {
       url = "github:Open-Wine-Components/egl-umu";
       flake = false;
@@ -97,7 +90,12 @@
 
     paneru = {
       url = "github:karinushka/paneru";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        nix-darwin.follows = "nix-darwin";
+        flake-parts.follows = "flake-parts";
+        import-tree.follows = "import-tree";
+      };
     };
 
     zsh-config = {
@@ -120,14 +118,13 @@
     };
 
   nixConfig = {
-    experimentalFeatures = [
+    extra-experimental-features = [
       "nix-command"
       "flakes"
       "pipe-operators"
-      "auto-optimise-store"
     ];
     extra-substituters = [
-      "https://cache.clamlum.com"
+      "https://cache.clamlum.com?priority=10"
     ];
     extra-trusted-public-keys = [
       "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="

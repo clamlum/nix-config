@@ -1,3 +1,11 @@
+# Manual install workflow (replaces deleted scripts/install.sh):
+#   1. Partition & mount target disk (replace /dev/nvme0n1 with your disk):
+#      sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko -- \
+#        --mode destroy,format,mount --flake .#disko --argstr disk /dev/nvme0n1
+#   2. Clone this repo with submodules into the target system:
+#      git clone --recurse-submodules https://github.com/clamlum/nix-config.git /mnt/home/clamt/nix-config
+#   3. Install NixOS (replace <host> with nixos or surface):
+#      sudo nixos-install --flake '/mnt/home/clamt/nix-config?submodules=1#<host>'
 {
   flake.diskoConfigurations.disko =
     {

@@ -11,6 +11,12 @@
     description = "Shared metadata across the flake (e.g. username).";
   };
 
+  options.flake.stablePkgs = lib.mkOption {
+    type = lib.types.attrsOf lib.types.raw;
+    default = { };
+    description = "Memoized per-system nixpkgs-stable instances.";
+  };
+
   config = {
     systems = [
       "x86_64-linux"

@@ -95,11 +95,11 @@ if [[ "$UPDATE_INPUTS" -eq 0 && ${#INPUTS[@]} -gt 0 ]]; then
     exit 2
 fi
 
-SUBMODULES=(zsh-config eac)
+SUBMODULES=(eac)
 
 if [[ "$UPGRADE" -eq 1 ]]; then
     echo "==> Pulling latest changes in $FLAKE"
-    git -C "$FLAKE" pull --recurse-submodules
+    git -C "$FLAKE" pull --ff-only || git -C "$FLAKE" pull
     git -C "$FLAKE" submodule update --init --recursive
     for sub in "${SUBMODULES[@]}"; do
         if [[ -f "$FLAKE/$sub/flake.nix" ]]; then
@@ -107,6 +107,9 @@ if [[ "$UPGRADE" -eq 1 ]]; then
             nix flake update --flake "$FLAKE/$sub"
         fi
     done
+    bash "$FLAKE/scripts/update-manifests.sh" "$FLAKE" all
+else
+    bash "$FLAKE/scripts/update-manifests.sh" "$FLAKE" missing
 fi
 
 
@@ -123,6 +126,22 @@ if [[ "$UPGRADE" -eq 1 ]]; then
     NH_ARGS+=(-u)
 elif [[ "$UPDATE_INPUTS" -eq 1 ]]; then
     for input in "${INPUTS[@]}"; do
+        case "$input" in
+            kopuz|kopuz-releases)
+                bash "$FLAKE/scripts/update-manifests.sh" "$FLAKE" kopuz
+                if [[ "$input" == "kopuz" ]]; then
+                    NH_ARGS+=(-U "$input")
+                fi
+                continue
+                ;;
+            discord-phoenix|discord-phoenix-patcher)
+                bash "$FLAKE/scripts/update-manifests.sh" "$FLAKE" discord-phoenix
+                if [[ "$input" == "discord-phoenix-patcher" ]]; then
+                    NH_ARGS+=(-U "$input")
+                fi
+                continue
+                ;;
+        esac
         if [[ -f "$FLAKE/$input/flake.nix" ]]; then
             echo "==> Updating flake.lock in $input"
             nix flake update --flake "$FLAKE/$input"
@@ -146,7 +165,7 @@ if run_rebuild; then
     rebuild_elapsed=$(( $(date +%s) - rebuild_start ))
     echo "==> Rebuild/$ACTION complete in $(( rebuild_elapsed / 60 ))m $(( rebuild_elapsed % 60 ))s"
 else
-    echo "Error: $COMMAND failed"
+    echo "Error: ${COMMAND[*]} failed"
     exit 1
 fi
 
