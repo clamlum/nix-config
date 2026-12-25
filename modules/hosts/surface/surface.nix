@@ -125,7 +125,6 @@ in
         # Shell
         generic.zsh
         generic.git
-        generic.nix-shell
 
         # Desktops & DM
         nixos.mango

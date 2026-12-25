@@ -29,7 +29,6 @@ in
         # Shell
         generic.zsh
         generic.git
-        generic.nix-shell
 
         # Services
         darwin.wireguard
