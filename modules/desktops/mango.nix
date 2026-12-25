@@ -83,6 +83,7 @@ in
         pkgs.slurp
         pkgs.swaybg
         pkgs.wtype
+        pkgs.jq
       ];
 
       services.logind.settings.Login.HandleLidSwitch = "suspend";
