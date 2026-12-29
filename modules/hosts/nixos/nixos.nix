@@ -115,25 +115,6 @@ in
          MOUSE_DPI=10000@1000
       '';
 
-      boot.supportedFilesystems = [ "nfs" ];
-
-      fileSystems."/mnt/share" = {
-        device = "192.168.2.20:/mnt/drive/media/library";
-        fsType = "nfs4";
-        options = [
-          "_netdev"
-          "soft"
-          "timeo=50"
-          "retrans=3"
-          "x-systemd.automount"
-          "noauto"
-          "x-systemd.idle-timeout=600"
-          "x-systemd.mount-timeout=10s"
-          "nofail"
-          "x-gvfs-show"
-        ];
-      };
-
       hardware.i2c.enable = true;
       services.hardware.openrgb.enable = true;
       users.users.${username}.extraGroups = [ "i2c" ];

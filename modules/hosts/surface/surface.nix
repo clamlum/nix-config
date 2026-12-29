@@ -429,25 +429,6 @@ in
 
       programs.moonlight-qt.enable = true;
 
-      boot.supportedFilesystems = [ "nfs" ];
-
-      fileSystems."/mnt/share" = {
-        device = "192.168.2.20:/mnt/drive/media/library";
-        fsType = "nfs4";
-        options = [
-          "_netdev"
-          "soft"
-          "timeo=30"
-          "retrans=2"
-          "x-systemd.automount"
-          "noauto"
-          "x-systemd.idle-timeout=600"
-          "x-systemd.mount-timeout=10s"
-          "nofail"
-          "x-gvfs-show"
-        ];
-      };
-
       nix.distributedBuilds = true;
       nix.buildMachines = [
         {
