@@ -18,9 +18,7 @@
         inherit (prev.epic-games-launcher) version meta;
 
         extraPkgs =
-          p:
-          with p;
-          [
+          p: with p; [
             unwrapped
             egl-umu
             umu-launcher-unwrapped

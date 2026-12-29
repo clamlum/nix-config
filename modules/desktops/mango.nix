@@ -72,15 +72,13 @@ in
 
       programs.mango = {
         enable = true;
-        package =
-          inputs.mangowm.packages.${pkgs.stdenv.hostPlatform.system}.mango.overrideAttrs
-            (old: {
-              patches = (old.patches or [ ]) ++ [
-                ../../resources/mango/gesture-pan-direction.patch
-                ../../resources/mango/sloppy-focus-wait-animation.patch
-                ../../resources/mango/move-tag.patch
-              ];
-            });
+        package = inputs.mangowm.packages.${pkgs.stdenv.hostPlatform.system}.mango.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [
+            ../../resources/mango/gesture-pan-direction.patch
+            ../../resources/mango/sloppy-focus-wait-animation.patch
+            ../../resources/mango/move-tag.patch
+          ];
+        });
       };
 
       environment.systemPackages = [

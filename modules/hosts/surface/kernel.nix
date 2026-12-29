@@ -9,37 +9,36 @@ let
     )
   );
 
-  surfaceKernelPatches =
-    [
-      {
-        name = "ath12k-disable-rfkill";
-        patch = "${x1eSrc}/kernel/modules/ath12k/disable-rfkill.patch";
-      }
-      {
-        name = "platform-profile-no-acpi-7.3";
-        patch = ../../../resources/surface/platform-profile-no-acpi-7.3.patch;
-      }
-      {
-        name = "qcom-gpi-qspi";
-        patch = "${x1eSrc}/kernel/modules/qcom-qspi/gpi.patch";
-      }
-      {
-        name = "spi-geni-qcom-7.3";
-        patch = ../../../resources/surface/spi-geni-qcom-7.3.patch;
-      }
-      {
-        name = "msm-vrr-avr-7.3";
-        patch = ../../../resources/surface/msm-vrr-avr-7.3.patch;
-      }
-      {
-        name = "arm-scmi-no-turbo-without-sustained-freq";
-        patch = ../../../resources/surface/arm-scmi-no-turbo-without-sustained-freq.patch;
-      }
-    ]
-    ++ map (name: {
-      name = builtins.replaceStrings [ ".patch" ] [ "" ] name;
-      patch = hibernatePatchDir + "/${name}";
-    }) hibernatePatchNames;
+  surfaceKernelPatches = [
+    {
+      name = "ath12k-disable-rfkill";
+      patch = "${x1eSrc}/kernel/modules/ath12k/disable-rfkill.patch";
+    }
+    {
+      name = "platform-profile-no-acpi-7.3";
+      patch = ../../../resources/surface/platform-profile-no-acpi-7.3.patch;
+    }
+    {
+      name = "qcom-gpi-qspi";
+      patch = "${x1eSrc}/kernel/modules/qcom-qspi/gpi.patch";
+    }
+    {
+      name = "spi-geni-qcom-7.3";
+      patch = ../../../resources/surface/spi-geni-qcom-7.3.patch;
+    }
+    {
+      name = "msm-vrr-avr-7.3";
+      patch = ../../../resources/surface/msm-vrr-avr-7.3.patch;
+    }
+    {
+      name = "arm-scmi-no-turbo-without-sustained-freq";
+      patch = ../../../resources/surface/arm-scmi-no-turbo-without-sustained-freq.patch;
+    }
+  ]
+  ++ map (name: {
+    name = builtins.replaceStrings [ ".patch" ] [ "" ] name;
+    patch = hibernatePatchDir + "/${name}";
+  }) hibernatePatchNames;
 in
 {
   flake.modules.nixos.surface-kernel =

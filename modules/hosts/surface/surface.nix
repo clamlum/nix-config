@@ -23,7 +23,12 @@ let
 
   # Upstream Linux 7.3+ already includes the Surface SAM node in x1e80100-microsoft-romulus.dtsi
   x1eHardwareModule =
-    { config, lib, pkgs, ... }@args:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }@args:
     let
       m = inputs.x1e-nixos.nixosModules.hardware args;
     in

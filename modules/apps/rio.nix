@@ -93,7 +93,9 @@ let
       config = {
         package = lib.mkDefault pkgs.rio;
         env.RIO_CONFIG_HOME = "${configDir}";
-        settings = lib.mapAttrsRecursive (_: lib.mkDefault) (mkRioDefaults { inherit lib isDarwin; });
+        settings = lib.mapAttrsRecursive (_: lib.mkDefault) (mkRioDefaults {
+          inherit lib isDarwin;
+        });
       };
     }
   );

@@ -151,12 +151,13 @@ in
           '';
 
       upstreamMakeIsoScript = builtins.readFile "${modulesPath}/../lib/make-iso9660-image.sh";
-      patchedMakeIsoScript = builtins.replaceStrings
-        [ "-isohybrid-gpt-basdat" ]
-        [
-          "-append_partition 2 0xef ${efiImg} -appended_part_as_gpt -iso_mbr_part_type 0x00"
-        ]
-        upstreamMakeIsoScript;
+      patchedMakeIsoScript =
+        builtins.replaceStrings
+          [ "-isohybrid-gpt-basdat" ]
+          [
+            "-append_partition 2 0xef ${efiImg} -appended_part_as_gpt -iso_mbr_part_type 0x00"
+          ]
+          upstreamMakeIsoScript;
       makeIsoScript =
         assert lib.assertMsg (
           patchedMakeIsoScript != upstreamMakeIsoScript

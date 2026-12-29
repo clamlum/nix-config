@@ -4,7 +4,12 @@ let
 in
 {
   flake.modules.nixos.greetd =
-    { pkgs, lib, config, ... }:
+    {
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
     let
       users = lib.attrNames (lib.filterAttrs (_: u: u.isNormalUser) config.users.users);
 

@@ -1,7 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.nixos.surface-lanzaboote =
-  { pkgs, lib, ... }: {
+  flake.modules.nixos.surface-lanzaboote = { pkgs, lib, ... }: {
     imports = [ inputs.lanzaboote.nixosModules.lanzaboote ];
 
     environment.systemPackages = [ pkgs.sbctl ];

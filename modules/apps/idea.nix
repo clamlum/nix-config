@@ -1,7 +1,7 @@
 { config, ... }:
 {
   flake.overlays.idea =
-    self: super:
+    _self: super:
     let
       idea-pkg = super.intellij-idea;
       libs = with super; [

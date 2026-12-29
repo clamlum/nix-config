@@ -5,7 +5,7 @@ let
 in
 {
   flake.modules.darwin.macbook =
-    { config, pkgs, ... }:
+    { config, ... }:
     {
       imports = [
         inputs.home-manager.darwinModules.home-manager
