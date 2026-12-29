@@ -10,10 +10,14 @@ in
         trusted-users = [ "root" ];
       };
 
-      nix.gc = {
-        automatic = lib.mkDefault true;
-        dates = lib.mkDefault "weekly";
-        options = lib.mkDefault "--delete-older-than 14d";
+      programs.nh = {
+        enable = true;
+        flake = "${config.vars.configPath}?submodules=1";
+        clean = {
+          enable = lib.mkDefault true;
+          dates = lib.mkDefault "weekly";
+          extraArgs = lib.mkDefault "--keep-since 14d --keep 3";
+        };
       };
 
       services.btrfs.autoScrub = {
@@ -79,7 +83,6 @@ in
       environment.etc."ssl/cert.pem".source = "/etc/ssl/certs/ca-certificates.crt";
 
       environment.sessionVariables = {
-        NH_OS_FLAKE = "${config.vars.configPath}?submodules=1";
         SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
         REQUESTS_CA_BUNDLE = "/etc/ssl/certs/ca-certificates.crt";
       };

@@ -92,20 +92,25 @@ in
           };
       };
 
-      environment.variables.NH_DARWIN_FLAKE = "/Users/${username}/nix-config?submodules=1";
+      programs.nh = {
+        enable = true;
+        flake = "/Users/${username}/nix-config?submodules=1";
+        clean = {
+          enable = true;
+          interval = [
+            {
+              Weekday = 0;
+              Hour = 3;
+              Minute = 0;
+            }
+          ];
+          extraArgs = "--keep-since 7d --keep 2";
+        };
+      };
 
       nix = {
         daemonIOLowPriority = true;
         daemonProcessType = "Background";
-        gc = {
-          automatic = true;
-          interval = {
-            Weekday = 0;
-            Hour = 3;
-            Minute = 0;
-          };
-          options = "--delete-older-than 7d";
-        };
         settings = {
           trusted-users = [ "root" ];
           min-free = 1073741824;
