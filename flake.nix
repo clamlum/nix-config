@@ -25,11 +25,6 @@
 
     x1e-nixos.url = "git+https://git.scug.io/nikkuss/x1e-nixos.git";
 
-    nixos-avf = {
-      url = "github:nix-community/nixos-avf";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     custom-pkgs = {
       url = "git+https://git.scug.io/nikkuss/pkgs.git?rev=16337d91437112608a4ac8c079f1539d58a86d51";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -116,18 +111,4 @@
         inputs.zsh-config.flakeModules.default
       ];
     };
-
-  nixConfig = {
-    extra-experimental-features = [
-      "nix-command"
-      "flakes"
-      "pipe-operators"
-    ];
-    extra-substituters = [
-      "https://cache.clamlum.com?priority=10"
-    ];
-    extra-trusted-public-keys = [
-      "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
-    ];
-  };
 }
