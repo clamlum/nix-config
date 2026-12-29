@@ -8,10 +8,6 @@ in
     {
       nix.settings = {
         trusted-users = [ "root" ];
-        extra-substituters = [ "https://cache.clamlum.com?priority=10" ];
-        extra-trusted-public-keys = [
-          "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
-        ];
       };
 
       nix.gc = {

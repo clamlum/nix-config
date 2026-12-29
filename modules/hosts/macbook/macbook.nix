@@ -110,10 +110,6 @@ in
           trusted-users = [ "root" ];
           min-free = 1073741824;
           max-free = 5368709120;
-          extra-substituters = [ "https://cache.clamlum.com?priority=10" ];
-          extra-trusted-public-keys = [
-            "cache.clamlum.com-1:8FNflsyvXRtarHntCPX5SGPyvXo/ESXgnauOfv0P2Pw="
-          ];
         };
       };
 
