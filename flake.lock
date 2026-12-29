@@ -70,11 +70,11 @@
     "discord-phoenix-patcher": {
       "flake": false,
       "locked": {
-        "lastModified": 1797953167,
-        "narHash": "sha256-3Yz/w1DAhVlAITP2mvEMnNIlYtFn1HBqv4801y+bpsE=",
+        "lastModified": 1798250254,
+        "narHash": "sha256-Nqv2WrIR9jcQlllRlSkriD5BC88u1P8bAq5aAn8RRBI=",
         "owner": "Vendicated",
         "repo": "DiscordPhoenixPatcher",
-        "rev": "3dd5e3de52927803ab9c45e96e53b2ee399b73a5",
+        "rev": "3422a81ddeac63ddc6bef7f18d963556732fdd9e",
         "type": "github"
       },
       "original": {
@@ -100,11 +100,11 @@
     "egl-umu": {
       "flake": false,
       "locked": {
-        "lastModified": 1797327870,
-        "narHash": "sha256-kspFyHQUeUfGuYjtYaQZjQB4E+CxqhJcH/nqgkgqxtk=",
+        "lastModified": 1798478309,
+        "narHash": "sha256-eEdHTGDE8beibpF14fStxnUKtvEEZvzY7YJZv72uFTU=",
         "owner": "Open-Wine-Components",
         "repo": "egl-umu",
-        "rev": "e0c516384c4a2f929ecfe5f3496f7d0926522178",
+        "rev": "7f45387d65ecda2cd498058c636cbe7498094617",
         "type": "github"
       },
       "original": {
@@ -285,11 +285,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798081427,
-        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
+        "lastModified": 1798514847,
+        "narHash": "sha256-3JEi7V0iguDOFAt252uRymEme2RdtOt9zOkLywt3ktw=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
+        "rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5",
         "type": "github"
       },
       "original": {
@@ -321,11 +321,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798150565,
-        "narHash": "sha256-ADkrk3DNLSS9OKcDzKIlW/+3drfVjzjao+91IxHs/pk=",
+        "lastModified": 1798475305,
+        "narHash": "sha256-PeTXD+qFfRh8ta4kHU+Ajclrn7L32ofyJu9/T8KzEdI=",
         "ref": "refs/heads/master",
-        "rev": "a846a9f67bce7aff65ad41e8453d435d2b55c1f5",
-        "revCount": 1879,
+        "rev": "36072094208ca95fca249c95c533132be76391a4",
+        "revCount": 1906,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -363,11 +363,11 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1797969804,
-        "narHash": "sha256-8A1nNzhiSSPnWYsQ56PP+N3tlScZNPmRMj/E1y8bkTo=",
+        "lastModified": 1798508766,
+        "narHash": "sha256-+9H+MUvQ5wxvEfkRNBexHj8uH4nTLkWWup/Il8PjzzA=",
         "owner": "nix-community",
         "repo": "lanzaboote",
-        "rev": "0780d2a09dc4b658c0a18194533eea1458a18e9a",
+        "rev": "14defa82f3cef53e8e19ea8cc2e029844e8776ba",
         "type": "github"
       },
       "original": {
@@ -403,11 +403,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798147730,
-        "narHash": "sha256-kaAXKUAAtqNYkIb3HJeMvbA5V65EkLpBl/z9vE4rkoo=",
+        "lastModified": 1798345921,
+        "narHash": "sha256-ce6qI5kSgEwhtVjfm6Hf9IRg2iPSXB5HSNiNTEXI/gY=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "a464c8ffe9d1814eccd499f53a93901bef4ddc02",
+        "rev": "d664822f8de220b2b9262e0adf960dabed0460b1",
         "type": "github"
       },
       "original": {
@@ -425,11 +425,11 @@
         "scenefx": "scenefx"
       },
       "locked": {
-        "lastModified": 1798189413,
-        "narHash": "sha256-pzdU4JVfmNosXnDpIY6IuqxT8QSIN2EeAvo70/MXEYQ=",
+        "lastModified": 1798517424,
+        "narHash": "sha256-WTDUIeTPMr+FxmPA5ySDvadvymHBH2WvAoILtEh99/I=",
         "owner": "mangowm",
         "repo": "mango",
-        "rev": "d54a648fb198742e17fcc2b9a6c9eed1e2438d8d",
+        "rev": "801ae323039f4be16d6abf613d33202ce85f02b5",
         "type": "github"
       },
       "original": {
@@ -446,11 +446,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798064234,
-        "narHash": "sha256-SnUiJ3BMsY8YNljRtdzpBNJUh6/AHb5/JuJpVLjoOVA=",
+        "lastModified": 1798507521,
+        "narHash": "sha256-oRdLu0J+bz+bytVEUG1LSQCrTkI2ZQS4WBWwRWr57ok=",
         "owner": "xddxdd",
         "repo": "nix-cachyos-kernel",
-        "rev": "37750c18142eba750d2aae05c279b0ca446c93a8",
+        "rev": "70b9fba33d2b6446b918d7ab49fc9c748b35fe82",
         "type": "github"
       },
       "original": {
@@ -467,11 +467,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798120042,
-        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
+        "lastModified": 1798434492,
+        "narHash": "sha256-A9vMSKKByiVxMSOTF5G2j41/QRfhVa3Vaa6WtvkOmMc=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
+        "rev": "2f904fcb274fc2a2e3b297779c995e099ec3375e",
         "type": "github"
       },
       "original": {
@@ -501,33 +501,13 @@
         "type": "github"
       }
     },
-    "nixos-avf": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1769132082,
-        "narHash": "sha256-cJVUBVP3qmRO2HGHqj18ChjOSztyo7eqElQJMRpWXw8=",
-        "owner": "nix-community",
-        "repo": "nixos-avf",
-        "rev": "d0a62c3f64b45a39570fde31a3a490b214bf19ee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixos-avf",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1798016396,
-        "narHash": "sha256-ubVvYkOA8bNztbMCzUeI6uQN3kcGtlVNhYcJSs8SQEE=",
+        "lastModified": 1798441761,
+        "narHash": "sha256-2pz8kQvTJ7HhmtMgaVpMsfQajFIm8A+akvIm2o84S74=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "8afdcc0a429582058cfd60abb9c5a8836a4db363",
+        "rev": "53b2ac5d564ce2195d3db12e8a771f0e65a00fae",
         "type": "github"
       },
       "original": {
@@ -584,11 +564,11 @@
     },
     "nixpkgs-stable": {
       "locked": {
-        "lastModified": 1797892221,
-        "narHash": "sha256-prwHy0C0QfNuCFloU3kYw4FWSNToAoMHHJ2wrAoMJSw=",
+        "lastModified": 1798352416,
+        "narHash": "sha256-e0jogXX42wvpUDI79vi/0GgBs1K/xAJu6daHdp/55ac=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d2459b10f99a84d4807eb2be29a0bb2ff2330323",
+        "rev": "505a3d0ea1cff0c36bfe65abd7497257969d9071",
         "type": "github"
       },
       "original": {
@@ -613,11 +593,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1798133650,
-        "narHash": "sha256-2rvXFYkA23euPm2t5DRYd3QPDFRqZ29gRciOCJCUpuU=",
+        "lastModified": 1798465808,
+        "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
         "type": "github"
       },
       "original": {
@@ -630,11 +610,11 @@
     "openmouse-bridge": {
       "flake": false,
       "locked": {
-        "lastModified": 1798045144,
-        "narHash": "sha256-Qq7gfucnmhmFsMaC/Zl7Xh9u4hrec6tBghuvT/dv3V4=",
+        "lastModified": 1798498775,
+        "narHash": "sha256-2zpnkEGn7I10pzOT5cLUOR4lsukzxWLj6V4e49+vqoI=",
         "owner": "OpenMouse-Project",
         "repo": "OpenMouse-Bridge",
-        "rev": "8e8479d2f7fd8b2667776c2de25dcef8b4f231fa",
+        "rev": "b7cfa4ea79aff70c46d969c1f397b15546a9bd32",
         "type": "github"
       },
       "original": {
@@ -660,11 +640,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797672529,
-        "narHash": "sha256-lF9YcBTZuzeYGv4uJy2QXwKplLpejoopZIGS60OQbgs=",
+        "lastModified": 1798036746,
+        "narHash": "sha256-+uMTVuVY8NIPB02d3SivKJNSE0fLR2Wa3NGCPY0yb2w=",
         "owner": "karinushka",
         "repo": "paneru",
-        "rev": "dede85b666efa2c9a9c83355121a6c22d32e945c",
+        "rev": "8fd2e66a4570c4e55ce230a5abda948dac57a912",
         "type": "github"
       },
       "original": {
@@ -713,7 +693,6 @@
         "mangowm": "mangowm",
         "nix-darwin": "nix-darwin",
         "nix-wrapper-modules": "nix-wrapper-modules",
-        "nixos-avf": "nixos-avf",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-stable": "nixpkgs-stable",
         "openmouse-bridge": "openmouse-bridge",
