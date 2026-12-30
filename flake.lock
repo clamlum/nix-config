@@ -285,11 +285,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798514847,
-        "narHash": "sha256-3JEi7V0iguDOFAt252uRymEme2RdtOt9zOkLywt3ktw=",
+        "lastModified": 1798573129,
+        "narHash": "sha256-+akzL40jdH0rJhOE1eeWabsnyaHXvb7yHxktn0v2xb4=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5",
+        "rev": "20766afc95ef131102f8711d0f8f3b36afcb716d",
         "type": "github"
       },
       "original": {
@@ -321,11 +321,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798475305,
-        "narHash": "sha256-PeTXD+qFfRh8ta4kHU+Ajclrn7L32ofyJu9/T8KzEdI=",
+        "lastModified": 1798572582,
+        "narHash": "sha256-srrmIxO23ndQHxVFhqCB+oHuQAeKBjbFJ7DywxV0uOQ=",
         "ref": "refs/heads/master",
-        "rev": "36072094208ca95fca249c95c533132be76391a4",
-        "revCount": 1906,
+        "rev": "91ec70ac3c091e84a120686c214e2922c002d014",
+        "revCount": 1907,
         "submodules": true,
         "type": "git",
         "url": "https://github.com/kopuz-org/kopuz"
@@ -610,11 +610,11 @@
     "openmouse-bridge": {
       "flake": false,
       "locked": {
-        "lastModified": 1798498775,
-        "narHash": "sha256-2zpnkEGn7I10pzOT5cLUOR4lsukzxWLj6V4e49+vqoI=",
+        "lastModified": 1798566274,
+        "narHash": "sha256-hMDqIpULo0WRETTRrxAySfaoW68ljdLLnPlF1qq3Cm0=",
         "owner": "OpenMouse-Project",
         "repo": "OpenMouse-Bridge",
-        "rev": "b7cfa4ea79aff70c46d969c1f397b15546a9bd32",
+        "rev": "11301db1a3f1f840a18ad72867431c9bffacadc3",
         "type": "github"
       },
       "original": {
@@ -640,11 +640,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798036746,
-        "narHash": "sha256-+uMTVuVY8NIPB02d3SivKJNSE0fLR2Wa3NGCPY0yb2w=",
+        "lastModified": 1798207524,
+        "narHash": "sha256-sDN1cEb5EVRVXuukqq+AOC7nWeQVYoLX+P6omqUfjT8=",
         "owner": "karinushka",
         "repo": "paneru",
-        "rev": "8fd2e66a4570c4e55ce230a5abda948dac57a912",
+        "rev": "9eb3a19f59c9cf9ed329c8a324d30633b0d35253",
         "type": "github"
       },
       "original": {
