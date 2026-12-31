@@ -1,7 +1,12 @@
 { inputs, ... }:
 {
   flake.modules.darwin.paneru =
-    { pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       patchPaneru =
         pkg:
@@ -15,11 +20,78 @@
         # Re-apply patches when paneru's darwin module calls `package.override { enableLua = ...; }`.
         override = args: patchPaneru (basePaneru.override args);
       };
+
+      # Copy the Nix-built paneru binary to a stable path and sign it with a
+      # persistent self-signed Code Signing certificate in System.keychain so
+      # macOS TCC preserves Accessibility permissions across Nix updates.
+      paneruBin = "/usr/local/bin/paneru";
+      paneruStamp = "/usr/local/bin/.paneru.store-path";
+      paneruCert = "paneru-cert";
+      paneruIdentifier = "com.github.karinushka.paneru";
+      paneruSrc = "${config.services.paneru.finalPackage}/bin/paneru";
+      primaryUser = config.system.primaryUser;
     in
     {
       imports = [
         inputs.paneru.darwinModules.paneru
       ];
+
+      launchd.user.agents.paneru.serviceConfig.Program = lib.mkIf config.services.paneru.enable (
+        lib.mkForce paneruBin
+      );
+
+      system.activationScripts.userLaunchd.text = lib.mkIf config.services.paneru.enable (
+        lib.mkMerge [
+          (lib.mkBefore ''
+            # Install and sign paneru at a stable path before user launchd loads it.
+            _paneru_uid=$(id -u -- ${lib.escapeShellArg primaryUser})
+            _paneru_old_pid=$(/bin/launchctl print "gui/''${_paneru_uid}/${paneruIdentifier}" 2>/dev/null | /usr/bin/awk '/^[[:space:]]*pid = / && !done { print $3; done = 1 }' || true)
+            _paneru_updated=0
+
+            _paneru_identities=$(/usr/bin/security find-identity -v -p codesigning /Library/Keychains/System.keychain 2>/dev/null || true)
+            _paneru_has_cert=0
+            if [[ "$_paneru_identities" == *'"${paneruCert}"'* ]]; then
+              _paneru_has_cert=1
+            fi
+
+            _paneru_needs_install=0
+            if [[ ! -x "${paneruBin}" ]] || [[ ! -f "${paneruStamp}" ]] || [[ "$(cat "${paneruStamp}" 2>/dev/null || true)" != "${paneruSrc}" ]]; then
+              _paneru_needs_install=1
+            elif [[ "$_paneru_has_cert" -eq 1 ]]; then
+              _paneru_sig_info=$(/usr/bin/codesign -dv "${paneruBin}" 2>&1 || true)
+              if [[ "$_paneru_sig_info" != *"Authority=${paneruCert}"* ]]; then
+                _paneru_needs_install=1
+              fi
+            fi
+
+            if [[ "$_paneru_needs_install" -eq 1 ]]; then
+              echo "installing signed paneru binary at ${paneruBin}..." >&2
+              mkdir -p "$(dirname "${paneruBin}")"
+              install -m 0755 "${paneruSrc}" "${paneruBin}.tmp"
+              if [[ "$_paneru_has_cert" -eq 1 ]]; then
+                /usr/bin/codesign --force --sign "${paneruCert}" --keychain /Library/Keychains/System.keychain --identifier "${paneruIdentifier}" "${paneruBin}.tmp"
+              else
+                printf >&2 'warning: code-signing identity "%s" not found in /Library/Keychains/System.keychain; falling back to ad-hoc signature\n' "${paneruCert}"
+                /usr/bin/codesign --force --sign - --identifier "${paneruIdentifier}" "${paneruBin}.tmp"
+              fi
+              mv -f "${paneruBin}.tmp" "${paneruBin}"
+              printf '%s\n' "${paneruSrc}" > "${paneruStamp}"
+              _paneru_updated=1
+            fi
+          '')
+          (lib.mkAfter ''
+            # If the paneru binary changed but the launchd plist didn't, kickstart
+            # the user agent so it switches to the newly signed binary.
+            if [[ "''${_paneru_updated:-0}" -eq 1 ]]; then
+              _paneru_new_pid=$(/bin/launchctl print "gui/''${_paneru_uid}/${paneruIdentifier}" 2>/dev/null | /usr/bin/awk '/^[[:space:]]*pid = / && !done { print $3; done = 1 }' || true)
+              if [[ "$_paneru_new_pid" == "$_paneru_old_pid" ]] && /bin/launchctl print "gui/''${_paneru_uid}/${paneruIdentifier}" >/dev/null 2>&1; then
+                echo "restarting user service ${paneruIdentifier} after binary update..." >&2
+                /bin/launchctl kickstart -k "gui/''${_paneru_uid}/${paneruIdentifier}" || true
+              fi
+            fi
+          '')
+        ]
+      );
 
       services.paneru = {
         enable = true;
