@@ -144,7 +144,11 @@ in
   flake.modules.generic.zed =
     { lib, pkgs, ... }:
     let
-      caBundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      caBundle =
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          "/etc/ssl/cert.pem"
+        else
+          "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
 
       zed-wrapped = pkgs.symlinkJoin {
         name = "zed-editor-wrapped";
