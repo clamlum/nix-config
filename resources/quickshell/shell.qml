@@ -4,6 +4,8 @@ import "bar"
 import "crosshair"
 import "lock"
 import "notifications"
+import "osd"
+import "power"
 import "screencast"
 
 ShellRoot {
@@ -20,5 +22,7 @@ ShellRoot {
     Crosshair {}
     Lock {}
     NotificationPopups {}
+    Osd {}
+    PowerMenu {}
     ScreencastPicker {}
 }

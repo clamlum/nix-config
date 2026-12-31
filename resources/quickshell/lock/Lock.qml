@@ -38,6 +38,13 @@ Item {
     }
 
     Connections {
+        target: Services.ShellUtils
+        function onLockRequested() {
+            lock.locked = true
+        }
+    }
+
+    Connections {
         target: LockContext
         function onUnlocked() {
             lock.locked = false

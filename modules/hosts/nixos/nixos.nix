@@ -5,7 +5,7 @@ let
 in
 {
   flake.modules.nixos.nixos =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       imports = [
         inputs.home-manager.nixosModules.home-manager
@@ -108,6 +108,11 @@ in
           output_name = "HDMI-A-1";
           csrf_allowed_origins = "https://192.168.2.1:47990";
         };
+      };
+
+      systemd.user.services.sunshine = {
+        requisite = [ "graphical-session.target" ];
+        wants = lib.mkForce [ ];
       };
 
       services.udev.extraHwdb = ''
