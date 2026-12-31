@@ -1,0 +1,262 @@
+diff --git a/src/config/binding_parse.c b/src/config/binding_parse.c
+index 8a3b2ef..f8292e8 100644
+--- a/src/config/binding_parse.c
++++ b/src/config/binding_parse.c
+@@ -761,6 +761,7 @@ FuncType parse_func_name(char *func_name, Arg *arg, char *arg_value,
+ 		func = smart_kill_client;
+ 	} else if (strcmp(func_name, "centerwin") == 0) {
+ 		func = center_window;
++		(*arg).f = arg_value ? atof(arg_value) : 0.0f;
+ 	} else if (strcmp(func_name, "focuslast") == 0) {
+ 		func = focus_last;
+ 	} else if (strcmp(func_name, "switcher") == 0) {
+diff --git a/src/dispatch/bind.c b/src/dispatch/bind.c
+index 08246d0..0f5fe4a 100644
+--- a/src/dispatch/bind.c
++++ b/src/dispatch/bind.c
+@@ -26,6 +26,7 @@
+ #include "mango/overview/overview.h"
+ #include "mango/workspace_overview/workspace_overview.h"
+ #include <fcntl.h>
++#include <math.h>
+ #include <unistd.h>
+ #include <wlr/backend.h>
+ #include <wlr/backend/headless.h>
+@@ -995,12 +996,8 @@ int32_t set_proportion(const Arg *arg) {
+ 		!is_scroller_layout(server.selected_monitor))
+ 		return 0;
+ 
+-	if (server.selected_monitor->visible_tiling_clients == 1 &&
+-		!config.scroller_ignore_proportion_single)
+-		return 0;
+-
+ 	Client *tc = arg->tc ? arg->tc : server.selected_monitor->sel;
+-	if (!tc)
++	if (!tc || tc->isfloating || tc->isfullscreen || tc->ismaximizescreen)
+ 		return 0;
+ 
+ 	tc = scroll_get_stack_head_client(tc);
+@@ -1015,13 +1012,24 @@ int32_t set_proportion(const Arg *arg) {
+ 	if (st)
+ 		node = find_scroller_node(st, tc);
+ 
+-	if (node)
+-		node->scroller_proportion = arg->f;
+-	tc->scroller_proportion = arg->f;
++	if (m->visible_scroll_tiling_clients == 1 &&
++		!m->pertag->scroller_ignore_proportion_single[tag]) {
++		float default_single = m->pertag->scroller_default_proportion_single[tag];
++		float prop = CLAMP_FLOAT(arg->f, 0.1f, 1.0f);
++		if (node)
++			node->scroller_proportion_single = prop;
++		tc->scroller_proportion_single = prop;
++		tc->iscustom_scroller_proportion_single =
++			fabsf(prop - default_single) >= 0.001f;
++	} else {
++		if (node)
++			node->scroller_proportion = arg->f;
++		tc->scroller_proportion = arg->f;
+ 
+-	uint32_t max_client_width =
+-		m->w.width - 2 * config.scroller_structs - config.gappih;
+-	tc->geom.width = max_client_width * arg->f;
++		uint32_t max_client_width =
++			m->w.width - 2 * config.scroller_structs - config.gappih;
++		tc->geom.width = max_client_width * arg->f;
++	}
+ 
+ 	arrange(m, false, false);
+ 	return 0;
+@@ -1039,16 +1047,12 @@ int32_t switch_proportion_preset(const Arg *arg) {
+ 		!is_scroller_layout(server.selected_monitor))
+ 		return 0;
+ 
+-	if (server.selected_monitor->visible_tiling_clients == 1 &&
+-		!config.scroller_ignore_proportion_single)
+-		return 0;
+-
+ 	Client *tc = arg->tc ? arg->tc : server.selected_monitor->sel;
+ 
+ 	if (!tc)
+ 		return 0;
+ 
+-	if (tc->isfloating)
++	if (tc->isfloating || tc->isfullscreen || tc->ismaximizescreen)
+ 		return 0; // Do not switch scroller proportions for floating windows
+ 
+ 	tc = scroll_get_stack_head_client(tc);
+@@ -1063,11 +1067,21 @@ int32_t switch_proportion_preset(const Arg *arg) {
+ 	if (st)
+ 		node = find_scroller_node(st, tc);
+ 
++	bool single_mode = m->visible_scroll_tiling_clients == 1 &&
++					   !m->pertag->scroller_ignore_proportion_single[tag];
++	float default_single = m->pertag->scroller_default_proportion_single[tag];
+ 	float current_proportion =
+-		node ? node->scroller_proportion : tc->scroller_proportion;
++		single_mode
++			? ((node && node->scroller_proportion_single > 0.0f)
++				   ? node->scroller_proportion_single
++				   : (tc->scroller_proportion_single > 0.0f
++						  ? tc->scroller_proportion_single
++						  : default_single))
++			: (node ? node->scroller_proportion : tc->scroller_proportion);
+ 
+ 	for (int32_t i = 0; i < config.scroller_proportion_preset_count; i++) {
+-		if (config.scroller_proportion_preset[i] == current_proportion) {
++		if (fabsf(config.scroller_proportion_preset[i] - current_proportion) <
++			0.001f) {
+ 			if (arg->i == NEXT) {
+ 				i = (i + 1) % config.scroller_proportion_preset_count;
+ 			} else {
+@@ -1085,13 +1099,21 @@ int32_t switch_proportion_preset(const Arg *arg) {
+ 				[arg->i == NEXT ? 0
+ 								: config.scroller_proportion_preset_count - 1];
+ 
+-	if (node)
+-		node->scroller_proportion = target_proportion;
+-	tc->scroller_proportion = target_proportion;
++	if (single_mode) {
++		if (node)
++			node->scroller_proportion_single = target_proportion;
++		tc->scroller_proportion_single = target_proportion;
++		tc->iscustom_scroller_proportion_single =
++			fabsf(target_proportion - default_single) >= 0.001f;
++	} else {
++		if (node)
++			node->scroller_proportion = target_proportion;
++		tc->scroller_proportion = target_proportion;
+ 
+-	uint32_t max_client_width =
+-		m->w.width - 2 * config.scroller_structs - config.gappih;
+-	tc->geom.width = max_client_width * target_proportion;
++		uint32_t max_client_width =
++			m->w.width - 2 * config.scroller_structs - config.gappih;
++		tc->geom.width = max_client_width * target_proportion;
++	}
+ 
+ 	arrange(m, false, false);
+ 	return 0;
+@@ -1288,7 +1310,7 @@ int32_t center_window(const Arg *arg) {
+ 			? arg->tc
+ 			: (server.selected_monitor ? server.selected_monitor->sel : NULL);
+ 
+-	if (!c || c->isfullscreen || c->ismaximizescreen)
++	if (!c || !c->mon || c->isfullscreen || c->ismaximizescreen)
+ 		return 0;
+ 
+ 	if (c->isfloating) {
+@@ -1298,23 +1320,52 @@ int32_t center_window(const Arg *arg) {
+ 		return 0;
+ 	}
+ 
+-	if (!is_scroller_layout(server.selected_monitor))
++	Monitor *m = c->mon;
++	if (m->isoverview || m->is_ws_overview || !is_scroller_layout(m))
+ 		return 0;
+ 
+ 	Client *stack_head = scroll_get_stack_head_client(c);
+-	if (server.selected_monitor->pertag
+-			->ltidxs[get_mon_curtag(server.selected_monitor)]
+-			->id == SCROLLER) {
++	if (!stack_head)
++		return 0;
++
++	uint32_t tag = get_mon_curtag(m);
++	if (m->visible_scroll_tiling_clients == 1 &&
++		!m->pertag->scroller_ignore_proportion_single[tag]) {
++		struct TagScrollerState *st = m->pertag->scroller_state[tag];
++		struct ScrollerStackNode *node =
++			st ? find_scroller_node(st, stack_head) : NULL;
++		float default_single = m->pertag->scroller_default_proportion_single[tag];
++		float target = arg->f > 0.0f
++						   ? CLAMP_FLOAT(arg->f, 0.1f, 1.0f)
++						   : m->pertag->scroller_default_proportion[tag];
++		float fallback =
++			fabsf(default_single - target) >= 0.001f ? default_single : 1.0f;
++		float current = (node && node->scroller_proportion_single > 0.0f)
++							? node->scroller_proportion_single
++							: (stack_head->scroller_proportion_single > 0.0f
++								   ? stack_head->scroller_proportion_single
++								   : default_single);
++		float next = fabsf(current - target) < 0.001f ? fallback : target;
++
++		if (node)
++			node->scroller_proportion_single = next;
++		stack_head->scroller_proportion_single = next;
++		stack_head->iscustom_scroller_proportion_single =
++			fabsf(next - default_single) >= 0.001f;
++
++		arrange(m, false, false);
++		return 0;
++	}
++
++	if (m->pertag->ltidxs[tag]->id == SCROLLER) {
+ 		stack_head->geom.x =
+-			server.selected_monitor->w.x +
+-			(server.selected_monitor->w.width - stack_head->geom.width) / 2;
++			m->w.x + (m->w.width - stack_head->geom.width) / 2;
+ 	} else {
+ 		stack_head->geom.y =
+-			server.selected_monitor->w.y +
+-			(server.selected_monitor->w.height - stack_head->geom.height) / 2;
++			m->w.y + (m->w.height - stack_head->geom.height) / 2;
+ 	}
+ 
+-	arrange(server.selected_monitor, false, false);
++	arrange(m, false, false);
+ 	return 0;
+ }
+ 
+diff --git a/src/layout/arrange.c b/src/layout/arrange.c
+index 8736033..6b603bf 100644
+--- a/src/layout/arrange.c
++++ b/src/layout/arrange.c
+@@ -817,6 +817,13 @@ void resize_tile_scroller(Client *gc, bool isdrag, int32_t offsetx,
+ 
+ 	Client *stack_head_client = headnode->client;
+ 
++	bool single_mode = m->visible_scroll_tiling_clients == 1 &&
++					   !m->pertag->scroller_ignore_proportion_single[tag];
++	float default_single = m->pertag->scroller_default_proportion_single[tag];
++	float cur_single = headnode->scroller_proportion_single > 0.0f
++						   ? headnode->scroller_proportion_single
++						   : default_single;
++
+ 	float delta_x, delta_y;
+ 	float new_scroller_proportion;
+ 	float new_stack_proportion;
+@@ -827,7 +834,7 @@ void resize_tile_scroller(Client *gc, bool isdrag, int32_t offsetx,
+ 		server.start_drag_window = true;
+ 
+ 		headnode->client->old_scroller_pproportion =
+-			headnode->scroller_proportion;
++			single_mode ? cur_single : headnode->scroller_proportion;
+ 		gc->scroller_old_stack_proportion = curnode->scroller_stack_proportion;
+ 
+ 		gc->cursor_in_left_half =
+@@ -845,7 +852,7 @@ void resize_tile_scroller(Client *gc, bool isdrag, int32_t offsetx,
+ 			gc->old_stack_inner_per = gc->stack_inner_per;
+ 			gc->drag_begin_geom = gc->geom;
+ 			stack_head_client->old_scroller_pproportion =
+-				headnode->scroller_proportion;
++				single_mode ? cur_single : headnode->scroller_proportion;
+ 			gc->scroller_old_stack_proportion =
+ 				curnode->scroller_stack_proportion;
+ 			gc->cursor_in_upper_half = false;
+@@ -984,8 +991,13 @@ void resize_tile_scroller(Client *gc, bool isdrag, int32_t offsetx,
+ 
+ 		curnode->scroller_stack_proportion = new_stack_proportion;
+ 
+-		if (m->visible_scroll_tiling_clients > 1 ||
+-			config.scroller_ignore_proportion_single) {
++		if (single_mode) {
++			if (fabsf(new_scroller_proportion - cur_single) >= 0.0001f) {
++				headnode->scroller_proportion_single = new_scroller_proportion;
++				headnode->client->iscustom_scroller_proportion_single =
++					fabsf(new_scroller_proportion - default_single) >= 0.001f;
++			}
++		} else {
+ 			headnode->scroller_proportion = new_scroller_proportion;
+ 		}
+ 
