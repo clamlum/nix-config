@@ -385,7 +385,6 @@ in
 
       environment.systemPackages = [
         pkgs.brightnessctl
-        pkgs.btop
         pkgs.kdePackages.kdeconnect-kde
         pkgs.wlopm
       ];
