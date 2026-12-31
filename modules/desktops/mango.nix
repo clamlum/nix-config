@@ -16,7 +16,7 @@ in
         name = "quickshell-screencast-chooser";
         runtimeInputs = [
           pkgs.coreutils
-          pkgs.fuzzel
+          (lib.attrByPath [ "wrappers" "fuzzel" "wrapper" ] pkgs.fuzzel config)
           pkgs.gnused
           pkgs.jq
           qsPkg
