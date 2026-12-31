@@ -1,7 +1,5 @@
-{ config, inputs, ... }:
+{ inputs, ... }:
 let
-  inherit (config.flake.meta) username;
-
   mkRioDefaults =
     { lib, isDarwin }:
     {
@@ -80,6 +78,32 @@ let
           path = tomlFormat.generate "config.toml" config.settings;
         }
       ];
+
+      # Replace the shell wrapper inside Rio.app/Contents/MacOS/rio with a native
+      # arm64 Mach-O binary so Spotlight populates kMDItemExecutableArchitectures
+      # and GUI launches receive RIO_CONFIG_HOME directly.
+      rioPkg =
+        if isDarwin then
+          pkgs.symlinkJoin {
+            name = "rio-${pkgs.rio.version}-darwin";
+            paths = [ pkgs.rio ];
+            nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+            postBuild = ''
+              rm -rf "$out/Applications"
+              mkdir -p "$out/Applications"
+              cp -rL "${pkgs.rio}/Applications/Rio.app" "$out/Applications/Rio.app"
+              chmod -R u+w "$out/Applications/Rio.app"
+              rm -f "$out/Applications/Rio.app/Contents/MacOS/rio"
+
+              makeBinaryWrapper "${pkgs.rio}/bin/rio" "$out/Applications/Rio.app/Contents/MacOS/rio" \
+                --inherit-argv0 \
+                --set RIO_CONFIG_HOME "${configDir}"
+            '';
+            meta = pkgs.rio.meta;
+            passthru = pkgs.rio.passthru or { };
+          }
+        else
+          pkgs.rio;
     in
     {
       imports = [ wlib.modules.default ];
@@ -91,7 +115,7 @@ let
       };
 
       config = {
-        package = lib.mkDefault pkgs.rio;
+        package = lib.mkDefault rioPkg;
         env.RIO_CONFIG_HOME = "${configDir}";
         settings = lib.mapAttrsRecursive (_: lib.mkDefault) (mkRioDefaults {
           inherit lib isDarwin;
@@ -114,16 +138,9 @@ in
       pkgs,
       ...
     }:
-    let
-      isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-      tomlFormat = pkgs.formats.toml { };
-      rioConfigFile = tomlFormat.generate "config.toml" (
-        lib.recursiveUpdate (mkRioDefaults { inherit lib isDarwin; }) config.rio.settings
-      );
-    in
     {
       options.rio.settings = lib.mkOption {
-        type = tomlFormat.type;
+        type = (pkgs.formats.toml { }).type;
         default = { };
         description = "Host-specific Rio configuration overrides merged into config.toml.";
       };
@@ -135,12 +152,6 @@ in
             settings = config.rio.settings;
           })
         ];
-
-        # macOS GUI launches of Rio.app bypass $out/bin wrapper env vars, so also
-        # place config.toml at Rio's default ~/.config/rio/config.toml path.
-        home-manager.users.${username}.home.file.".config/rio/config.toml" = lib.mkIf isDarwin {
-          source = rioConfigFile;
-        };
 
         programs.ssh.extraConfig = lib.mkAfter ''
           Match exec "case \"$TERM\" in rio|rio-*|xterm-rio) true ;; *) false ;; esac"
