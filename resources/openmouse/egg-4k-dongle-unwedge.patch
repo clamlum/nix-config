@@ -1,0 +1,116 @@
+--- a/src/hid.rs
++++ b/src/hid.rs
+@@ -43,6 +43,39 @@
+ const DAREU_FEATURE_BUFFER_LEN: usize = 65;
+ const BEKEN_1D57_VENDOR_ID: u16 = 0x1D57;
+ const BEKEN_1D57_CONFIG_USAGE_PAGE: u16 = 0x000B;
++const EGG_VENDOR_ID: u16 = 0x3367;
++const EGG_4K_DONGLE_PRODUCT_ID: u16 = 0x1970;
++const EGG_COMMAND_REPORT_ID: u8 = 0xA1;
++const EGG_CONFIG_REPORT_ID: u8 = 0xA0;
++const EGG_PROBE_OPERATION: u8 = 0x0F;
++const EGG_PROBE_TARGET_MOUSE: u8 = 0x0F;
++const EGG_STATUS_OK: u8 = 0x01;
++const EGG_STATUS_BUSY: u8 = 0x03;
++const EGG_COMMAND_REPORT_LEN: usize = 64;
++
++/// After any failed command (e.g. querying while the paired mouse is in RF
++/// sleep), the Endgame Gear 4K dongle (0x3367:0x1970) wedges and answers
++/// every later command with status 0x08 over stale payload bytes until a
++/// 0x0F probe succeeds. Sending the mouse-target 0x0F probe (which answers
++/// 0x01 whether the mouse is awake or asleep) clears the wedge.
++fn egg_4k_unwedge(device: &HidDevice) {
++    let mut probe = [0u8; EGG_COMMAND_REPORT_LEN];
++    probe[0] = EGG_COMMAND_REPORT_ID;
++    probe[1] = EGG_PROBE_OPERATION;
++    probe[2] = EGG_PROBE_TARGET_MOUSE;
++    if device.send_feature_report(&probe).is_err() {
++        return;
++    }
++    let mut reply = [0u8; EGG_COMMAND_REPORT_LEN];
++    for _ in 0..5 {
++        thread::sleep(Duration::from_millis(30));
++        reply.fill(0);
++        reply[0] = EGG_COMMAND_REPORT_ID;
++        if device.get_feature_report(&mut reply).is_ok() && reply[1] == EGG_STATUS_OK {
++            break;
++        }
++    }
++}
+ 
+ /// Exact feature report buffer lengths (report id included) for 0x1D57 Beken
+ /// mice whose 0x0B config collection declares only Constant items, so Windows
+@@ -545,6 +578,8 @@
+ struct OpenDevice {
+     paths: Vec<OpenPath>,
+     vendor_id: u16,
++    product_id: u16,
++    egg_4k_needs_probe: AtomicBool,
+     listening: bool,
+     stop: Option<Arc<AtomicBool>>,
+     readers: Vec<thread::JoinHandle<()>>,
+@@ -882,6 +917,11 @@
+             OpenDevice {
+                 paths,
+                 vendor_id: candidate.summary.vendor_id,
++                product_id: candidate.summary.product_id,
++                egg_4k_needs_probe: AtomicBool::new(
++                    candidate.summary.vendor_id == EGG_VENDOR_ID
++                        && candidate.summary.product_id == EGG_4K_DONGLE_PRODUCT_ID,
++                ),
+                 listening: false,
+                 stop: None,
+                 readers: Vec::new(),
+@@ -1162,12 +1202,24 @@
+                 .lock()
+                 .map_err(|_| "native HID lock was poisoned".to_owned())
+                 .and_then(|device| {
+-                    if feature {
++                    let is_egg_4k_cmd = feature
++                        && open.vendor_id == EGG_VENDOR_ID
++                        && open.product_id == EGG_4K_DONGLE_PRODUCT_ID
++                        && report_id == EGG_COMMAND_REPORT_ID
++                        && frame.get(1) != Some(&EGG_PROBE_OPERATION);
++                    if is_egg_4k_cmd && open.egg_4k_needs_probe.swap(false, Ordering::AcqRel) {
++                        egg_4k_unwedge(&device);
++                    }
++                    let outcome = if feature {
+                         device.send_feature_report(&frame).map(|_| ())
+                     } else {
+                         device.write(&frame).map(|_| ())
+                     }
+-                    .map_err(|error| error.to_string())
++                    .map_err(|error| error.to_string());
++                    if is_egg_4k_cmd && outcome.is_err() {
++                        open.egg_4k_needs_probe.store(true, Ordering::Release);
++                    }
++                    outcome
+                 });
+             // The first path that takes the report is the only one written, so a
+             // command never reaches the device twice.
+@@ -1280,6 +1332,16 @@
+             match result {
+                 Ok(size) => {
+                     let response = report_payload(&data, size);
++                    if open.vendor_id == EGG_VENDOR_ID
++                        && open.product_id == EGG_4K_DONGLE_PRODUCT_ID
++                        && matches!(report_id, EGG_CONFIG_REPORT_ID | EGG_COMMAND_REPORT_ID)
++                        && !matches!(
++                            response.first().copied(),
++                            Some(EGG_STATUS_OK | EGG_STATUS_BUSY)
++                        )
++                    {
++                        open.egg_4k_needs_probe.store(true, Ordering::Release);
++                    }
+                     if open.vendor_id != RAZER_VENDOR_ID || response.iter().any(|byte| *byte != 0) {
+                         return Ok(response);
+                     }
+@@ -2744,6 +2806,8 @@
+                 OpenDevice {
+                     paths: Vec::new(),
+                     vendor_id,
++                    product_id: 0,
++                    egg_4k_needs_probe: AtomicBool::new(false),
+                     listening: false,
+                     stop: None,
+                     readers: Vec::new(),

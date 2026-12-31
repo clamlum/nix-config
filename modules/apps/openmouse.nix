@@ -9,6 +9,10 @@
 
         src = inputs.openmouse-bridge;
 
+        patches = [
+          ../../resources/openmouse/egg-4k-dongle-unwedge.patch
+        ];
+
         cargoLock.lockFile = "${src}/Cargo.lock";
 
         nativeBuildInputs = with pkgs; [
@@ -69,6 +73,7 @@
         description = "OpenMouse Bridge";
         wantedBy = [ "graphical-session.target" ];
         partOf = [ "graphical-session.target" ];
+        requisite = [ "graphical-session.target" ];
         after = [ "graphical-session.target" ];
         serviceConfig = {
           ExecStart = lib.getExe openmouse-bridge;
