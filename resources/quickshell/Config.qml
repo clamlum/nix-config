@@ -28,6 +28,10 @@ Singleton {
     // Screencast picker
     property bool screencastDefaultRemember: false
 
+    // OSD
+    property int osdWidth: 260
+    property int osdTimeout: 1800
+
     // Bar menus
     property int audioMenuWidth: 352
     property int networkMenuWidth: 352
