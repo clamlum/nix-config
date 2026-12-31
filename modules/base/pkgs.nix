@@ -49,7 +49,6 @@ in
 
         pkgs.bitwarden-desktop
 
-        pkgs.antigravity-acp
         pkgs.antigravity-ide
         pkgs.bubblewrap
 
