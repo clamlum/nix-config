@@ -9,8 +9,9 @@
 
       environment.systemPackages = [
         pkgs.nvtop
-        pkgs.btop-rocm
       ];
+
+      wrappers.btop.package = pkgs.btop-rocm;
 
       services.lact.enable = true;
 
