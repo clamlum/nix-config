@@ -15,9 +15,15 @@
           inherit (darwinManifest) url sha256;
         };
 
-        nativeBuildInputs = [ pkgs.undmg ];
+        nativeBuildInputs = [ pkgs._7zz ];
 
         sourceRoot = ".";
+
+        unpackPhase = ''
+          runHook preUnpack
+          7zz x "$src" -y
+          runHook postUnpack
+        '';
 
         installPhase = ''
           runHook preInstall
